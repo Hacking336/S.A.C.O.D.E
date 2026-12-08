@@ -9,13 +9,21 @@ import {
   useWorkOrders,
 } from '../data/maintenanceMock'
 
-const TABS = ['Open', 'In Progress', 'Resolved', 'All'] as const
+const TABS = ['Open', 'In Progress', 'Resolved', 'Overdue', 'All'] as const
 type Tab = (typeof TABS)[number]
 
-const matchesTab = (tab: Tab, status: string) => {
+const TODAY_ISO = new Date().toISOString().slice(0, 10)
+
+export function isOverdue(order: { status: string; dueDate?: string }): boolean {
+  if (order.status === 'RESOLVED' || order.status === 'CANCELLED') return false
+  return !!order.dueDate && order.dueDate < TODAY_ISO
+}
+
+const matchesTab = (tab: Tab, status: string, overdue: boolean) => {
   if (tab === 'Open') return status === 'PENDING' || status === 'IN PROGRESS'
   if (tab === 'In Progress') return status === 'IN PROGRESS'
   if (tab === 'Resolved') return status === 'RESOLVED'
+  if (tab === 'Overdue') return overdue
   return true
 }
 
@@ -34,7 +42,8 @@ export default function MaintenanceTasks() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return orders.filter((order) => {
-      const inTab = matchesTab(tab, order.status)
+      const overdue = isOverdue(order)
+      const inTab = matchesTab(tab, order.status, overdue)
       const inQuery =
         !q ||
         [order.id, order.equipment, order.room, order.building, order.reportedBy].some((field) =>
@@ -55,7 +64,7 @@ export default function MaintenanceTasks() {
       <div className="card mb-5 flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1">
           {TABS.map((item) => {
-            const count = orders.filter((order) => matchesTab(item, order.status)).length
+            const count = orders.filter((order) => matchesTab(item, order.status, isOverdue(order))).length
             return (
               <button
                 key={item}
@@ -125,7 +134,10 @@ export default function MaintenanceTasks() {
       ) : (
         <div className="space-y-3">
           {filtered.map((order) => (
-            <article key={order.id} className="card p-4 sm:p-5">
+            <article
+              key={order.id}
+              className={`card p-4 sm:p-5 ${isOverdue(order) ? 'border-l-4 border-l-red-500 bg-red-50/30' : ''}`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[12px] font-bold text-blue-600">{order.id}</p>
@@ -149,6 +161,11 @@ export default function MaintenanceTasks() {
                   )}
                   <PriorityBadge priority={order.priority} />
                   <StatusBadge status={order.status} />
+                  {isOverdue(order) && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-inset ring-red-200">
+                      Overdue
+                    </span>
+                  )}
                 </div>
               </div>
 

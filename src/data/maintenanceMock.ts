@@ -35,6 +35,8 @@ export interface WorkOrder extends AdminReportRow {
   building: string
   /** When the admin wants the repair finished. */
   due: string
+  /** ISO date (YYYY-MM-DD) used for SLA/overdue checks. */
+  dueDate: string
   /** Technician-facing note shown on the job card. */
   note: string
   triage?: TriageNote
@@ -53,12 +55,25 @@ const dueFor = (priority: AdminReportRow['priority']) => {
   return 'This week'
 }
 
+const dueDateFor = (priority: AdminReportRow['priority']) => {
+  const d = new Date()
+  if (priority === 'Critical' || priority === 'High') {
+    // same day
+  } else if (priority === 'Medium') {
+    d.setDate(d.getDate() + 1)
+  } else {
+    d.setDate(d.getDate() + 7)
+  }
+  return d.toISOString().slice(0, 10)
+}
+
 function toWorkOrder(report: AdminReportRow): WorkOrder {
   return {
     ...report,
     room: report.room ?? report.location,
     building: report.building ?? buildingFor(report.location),
     due: dueFor(report.priority),
+    dueDate: dueDateFor(report.priority),
     note: report.triage?.summary ?? report.description ?? '',
     triage: report.triage
       ? {
