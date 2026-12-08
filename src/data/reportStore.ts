@@ -12,7 +12,32 @@ import type { ReportStatus } from './mock'
    sides. (Still in memory: reloading the browser reseeds the mocks.)
 ------------------------------------------------------------------ */
 
-let reports: AdminReportRow[] = [...allReports]
+const STORAGE_KEY = 'campuscare.reports.v1'
+
+const loadReports = (): AdminReportRow[] => {
+  if (typeof window === 'undefined') return [...allReports]
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed as AdminReportRow[]
+    }
+  } catch {
+    // ignore corrupt storage
+  }
+  return [...allReports]
+}
+
+const saveReports = (next: AdminReportRow[]) => {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  } catch {
+    // ignore quota / privacy errors
+  }
+}
+
+let reports: AdminReportRow[] = loadReports()
 const listeners = new Set<() => void>()
 
 const emit = () => listeners.forEach((listener) => listener())
@@ -50,12 +75,14 @@ export function addReport(report: Omit<AdminReportRow, 'id' | 'date'>): AdminRep
     time: report.time ?? now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
   }
   reports = [row, ...reports]
+  saveReports(reports)
   emit()
   return row
 }
 
 export function updateReport(id: string, patch: Partial<AdminReportRow>) {
   reports = reports.map((report) => (report.id === id ? { ...report, ...patch } : report))
+  saveReports(reports)
   emit()
 }
 
