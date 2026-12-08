@@ -5,7 +5,6 @@ import { addReport } from '../data/reportStore'
 import {
   buildingOptions,
   categoryOptions,
-  currentUser,
   damageTypeOptions,
   equipmentOptions,
   roomOptions,
@@ -28,6 +27,7 @@ const SELECTED_RING: Record<PriorityChoice, string> = {
 }
 
 const EMPTY_FORM = {
+  reporterName: '',
   equipmentName: '',
   category: '',
   brandModel: '',
@@ -72,7 +72,7 @@ export default function ReportDamage() {
       equipment: form.equipmentName || form.category || 'Unspecified equipment',
       category: form.category || 'Others',
       location: [form.room, form.building].filter(Boolean).join(' · ') || 'Location not given',
-      reportedBy: currentUser.name,
+      reportedBy: form.reporterName.trim() || 'Anonymous',
       priority,
       status: 'PENDING',
       photo: photo ?? undefined,
@@ -101,6 +101,30 @@ export default function ReportDamage() {
       )}
 
       <form onSubmit={handleSubmit} className="card p-7">
+        {/* ----------------------------- Reporter ----------------------------- */}
+        <SectionTitle>Reporter Information</SectionTitle>
+
+        <div className="max-w-xl">
+          <label className="field-label" htmlFor="reporterName">
+            Name or ID Number <span className="text-red-500">*</span>
+          </label>
+          <input
+            id="reporterName"
+            type="text"
+            placeholder="e.g. Juan Dela Cruz / 2021-00123"
+            className="field-input"
+            value={form.reporterName}
+            onChange={update('reporterName')}
+            required
+          />
+          <p className="mt-1.5 text-[11.5px] text-slate-400">
+            No account needed — just enter your name or school ID number so we
+            can follow up on this report.
+          </p>
+        </div>
+
+        <div className="my-7 h-px bg-slate-200" />
+
         {/* ----------------------- Equipment information ---------------------- */}
         <SectionTitle>Equipment Information</SectionTitle>
 
