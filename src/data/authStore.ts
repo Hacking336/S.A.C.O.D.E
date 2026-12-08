@@ -25,18 +25,29 @@ const seedUsers: StoredUser[] = [
 
 const loadUsers = (): StoredUser[] => {
   if (typeof window === 'undefined') return [...seedUsers]
+  let stored: StoredUser[] = []
   try {
     const raw = window.localStorage.getItem(USERS_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed as StoredUser[]
+      if (Array.isArray(parsed)) stored = parsed as StoredUser[]
     }
   } catch {
     // ignore
   }
-  // seed
-  window.localStorage.setItem(USERS_KEY, JSON.stringify(seedUsers))
-  return [...seedUsers]
+  // Always ensure the default seed accounts exist (handles stale/partial storage).
+  const merged = [...stored]
+  for (const seed of seedUsers) {
+    if (!merged.some((u) => u.email.toLowerCase() === seed.email.toLowerCase())) {
+      merged.push(seed)
+    }
+  }
+  try {
+    window.localStorage.setItem(USERS_KEY, JSON.stringify(merged))
+  } catch {
+    // ignore
+  }
+  return merged.length > 0 ? merged : [...seedUsers]
 }
 
 const saveUsers = (users: StoredUser[]) => {
@@ -86,7 +97,7 @@ export function getUser(): AuthUser | null {
 
 export async function login(email: string, password: string): Promise<AuthUser> {
   const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
-  if (!found || found.password !== password) {
+  if (!found || found.password !== password.trim()) {
     throw new Error('Invalid email or password')
   }
   const user: AuthUser = { id: found.id, fullName: found.fullName, email: found.email, role: found.role }
