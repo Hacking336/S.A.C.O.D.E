@@ -175,7 +175,140 @@ export interface KBArticle {
   updated: string
 }
 
-export const kbArticles: KBArticle[] = []
+export const kbArticles: KBArticle[] = [
+  {
+    id: 1,
+    category: 'Reporting Guidelines',
+    title: 'How to report a defective equipment',
+    summary: 'Step-by-step guide to submitting a damage report.',
+    body: [
+      'Open the Report Damage page and fill in the equipment name, category, and location (building + room).',
+      'Describe the damage clearly: what happened, when you noticed it, and whether it is still usable.',
+      'Attach a photo if possible — it helps the maintenance team triage faster and more accurately.',
+      'Enter your name or ID number (no account needed) and submit. You will receive a unique report reference number (e.g. REP-2025-0001) for follow-up.',
+      'Track your submission under My Reports or Report Details using the reference number.',
+    ],
+    updated: 'Dec 2026',
+  },
+  {
+    id: 2,
+    category: 'Reporting Guidelines',
+    title: 'What makes a good damage description',
+    summary: 'Tips for writing descriptions that speed up repair.',
+    body: [
+      'State the symptom, not just the conclusion: "screen flickers every 30 seconds" beats "broken monitor".',
+      'Include when it started and whether it is intermittent or constant.',
+      'Mention any safety risk (sparks, smoke, water, exposed wiring) — these are prioritized as Critical.',
+      'Do not guess the cause; describe what you observed.',
+    ],
+    updated: 'Dec 2026',
+  },
+  {
+    id: 3,
+    category: 'Reporting Guidelines',
+    title: 'Report priority levels',
+    summary: 'How reports are prioritized after submission.',
+    body: [
+      'Critical: fire, smoke, sparks, exposed wiring, gas smell, flooding, collapse, or unsafe room.',
+      'High: active leak, no power, equipment completely unusable, or safety risk.',
+      'Medium: still works but degraded — flickering, noisy, intermittent, slow, loose.',
+      'Low: cosmetic only — dents, scratches, stains, chipped paint.',
+      'AI triage may raise the priority if the photo shows a more serious condition than reported.',
+    ],
+    updated: 'Dec 2026',
+  },
+  {
+    id: 4,
+    category: 'Common Equipment Issues',
+    title: 'Monitor flickering or no display',
+    summary: 'Common causes and first checks for monitor problems.',
+    body: [
+      'Check the power cable and video cable (HDMI/VGA/DisplayPort) are firmly connected at both ends.',
+      'Try a different outlet or cable to rule out a faulty cord.',
+      'If the monitor powers on but shows "No Signal", the issue is likely the PC or cable, not the monitor.',
+      'Report if flickering persists after reseating cables — may need replacement.',
+    ],
+    updated: 'Dec 2026',
+  },
+  {
+    id: 5,
+    category: 'Common Equipment Issues',
+    title: 'Projector not turning on or dim image',
+    summary: 'Troubleshooting steps for classroom projectors.',
+    body: [
+      'Ensure the projector is plugged in and the power indicator is lit.',
+      'Check the lamp hours — a dim image often means the lamp is near end of life.',
+      'Clean the air filter and vents; overheating can cause auto-shutdown.',
+      'Report if the lamp is cracked or the unit emits a burning smell (Critical).',
+    ],
+    updated: 'Dec 2026',
+  },
+  {
+    id: 6,
+    category: 'Common Equipment Issues',
+    title: 'Air conditioner not cooling',
+    summary: 'What to check before filing an aircon report.',
+    body: [
+      'Confirm the unit is set to Cool mode and the temperature is below room temperature.',
+      'Check that the filter is clean and vents are not blocked.',
+      'If the unit runs but does not cool, it may need refrigerant or compressor service.',
+      'Report water leaking from the unit immediately (High priority).',
+    ],
+    updated: 'Dec 2026',
+  },
+  {
+    id: 7,
+    category: 'Common Equipment Issues',
+    title: 'Printer jam or not printing',
+    summary: 'Basic printer troubleshooting.',
+    body: [
+      'Clear any visible paper jams following the printer\'s guide; do not force paper.',
+      'Check ink/toner levels and that the correct tray is selected.',
+      'Restart the printer and resend the job.',
+      'Report recurring jams or error codes that persist after a restart.',
+    ],
+    updated: 'Dec 2026',
+  },
+  {
+    id: 8,
+    category: 'IT Support',
+    title: 'Password reset and account access',
+    summary: 'How to get help with login and account issues.',
+    body: [
+      'Contact the Management Information Systems (MIS) office for password resets.',
+      'Have your employee/student ID ready for verification.',
+      'Do not share your password with anyone, including IT staff.',
+      'Report suspicious login activity or phishing emails to MIS immediately.',
+    ],
+    updated: 'Dec 2026',
+  },
+  {
+    id: 9,
+    category: 'IT Support',
+    title: 'Network and Wi-Fi issues',
+    summary: 'Steps when campus Wi-Fi or internet is down.',
+    body: [
+      'Toggle Wi-Fi off and on, then reconnect to the campus network.',
+      'Try a different device to confirm whether the issue is device-specific.',
+      'Check if the outage affects a single room or the whole building and report accordingly.',
+      'Provide the room and approximate time of the issue in your report.',
+    ],
+    updated: 'Dec 2026',
+  },
+  {
+    id: 10,
+    category: 'IT Support',
+    title: 'Software and application errors',
+    summary: 'What to include when reporting a software fault.',
+    body: [
+      'Name the application and version, and the exact error message or code.',
+      'Describe the steps that reproduce the issue.',
+      'Include a screenshot if possible.',
+      'Note whether the issue affects one user or many (helps prioritize).',
+    ],
+    updated: 'Dec 2026',
+  },
+]
 
 /* ----------------------------- Profile --------------------------- */
 
