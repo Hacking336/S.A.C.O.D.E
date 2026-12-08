@@ -18,7 +18,7 @@ Supabase (PostgreSQL) database.
 │   └── photos/                damage photos shown in Report Details
 ├── src/
 │   ├── components/            Sidebar, PageHeader, Seal, badges, StatCard, thumb
-│   ├── data/mock.ts           mock data matching the mockups 1:1
+│   ├── data/mock.ts           shared types and the app's (empty) data arrays
 │   ├── layouts/AppLayout.tsx  sidebar + content shell
 │   └── pages/
 │       ├── Login.tsx            Sign-In screen
@@ -51,8 +51,8 @@ start.bat online    API against the Supabase project in backend\.env
 local `sacode` database and loads `supabase/schema.sql` into it, starts the API
 on `http://localhost:8080` (profile `dev`) and the front end on
 `http://localhost:3000`. If JDK 17+/Maven are not installed it skips the API and
-still runs the front end, whose screens use the mock data in `src/data/mock.ts`.
-No Supabase password is needed locally.
+still runs the front end, which starts empty (`src/data/mock.ts` holds no sample
+records) until reports are filed. No Supabase password is needed locally.
 
 Optional, when your local `postgres` user has a password other than `postgres`:
 
@@ -83,8 +83,9 @@ solid navy colour and the drawn seal stands in for the logo.
 
 Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
 It creates `users`, `equipment`, `reports`, `report_history`, `announcements`
-with foreign-key indexes, `updated_at` triggers, row-level security and seed
-rows that mirror the mock data.
+with foreign-key indexes, `updated_at` triggers and row-level security. It
+inserts no sample rows, so the tables start empty and everything you see is
+created through the app.
 
 ## Backend
 

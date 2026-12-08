@@ -10,8 +10,8 @@ rem    start.bat            local demo  -> PostgreSQL on this machine
 rem    start.bat online     online/API  -> Supabase (reads backend\.env)
 rem
 rem  The front end needs nothing but Node. The API needs JDK 17+ and Maven;
-rem  if they are missing the front end still runs (its screens use the mock
-rem  data in src/data/mock.ts, so the demo works without the API).
+rem  if they are missing the front end still runs, it just has no records of
+rem  its own (nothing is seeded).
 rem =====================================================================
 
 set "ROOT=%~dp0"

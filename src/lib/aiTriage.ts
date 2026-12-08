@@ -51,7 +51,8 @@ export interface TriageVerdict {
   signals: string[]
   /** One-line brief handed to the technician. */
   summary: string
-  technician: MaintenanceStaff
+  /** Best-fit technician, or null when no maintenance staff exists yet. */
+  technician: MaintenanceStaff | null
   /** 0–100 fit between the job and the chosen technician. */
   matchScore: number
   /** Vision model that made the call, when one did. */
@@ -180,6 +181,8 @@ function classifyPriority(input: TriageInput): { priority: Priority; signal?: st
 function chooseTechnician(skill: StaffSpecialty) {
   const specialists = maintenanceStaff.filter((member) => member.specialty === skill)
   const pool = specialists.length > 0 ? specialists : maintenanceStaff
+  // Nothing to route to until real staff are added on the Maintenance Staff page.
+  if (pool.length === 0) return { technician: null, matchScore: 0 }
 
   const scored = pool.map((member) => {
     const specialtyScore = member.specialty === skill ? 60 : 25
@@ -190,7 +193,7 @@ function chooseTechnician(skill: StaffSpecialty) {
   })
 
   scored.sort((a, b) => b.score - a.score)
-  return { technician: scored[0].member, matchScore: Math.min(99, scored[0].score) }
+  return { technician: scored[0]?.member ?? null, matchScore: Math.min(99, scored[0]?.score ?? 0) }
 }
 
 async function runModel(input: TriageInput): Promise<ModelAnswer> {

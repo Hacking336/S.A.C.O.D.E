@@ -101,7 +101,8 @@ export default function AdminReports() {
 
   /** Hand a finished triage verdict to the technician's work order list. */
   const applyAssignment = (report: AdminReportRow, result: TriageVerdict) => {
-    const technician = result.technician.name
+    // No technician on file yet: keep the priority, leave it unassigned.
+    const technician = result.technician?.name
 
     updateReport(report.id, {
       assignedTo: technician,
@@ -166,9 +167,16 @@ export default function AdminReports() {
     setBulkSummary(null)
     try {
       const results = await Promise.all(pendingUnassigned.map((report) => triageReport(triageInput(report))))
-      results.forEach((result, index) => applyAssignment(pendingUnassigned[index], result))
+      let routed = 0
+      results.forEach((result, index) => {
+        if (!result.technician) return
+        routed++
+        applyAssignment(pendingUnassigned[index], result)
+      })
       setBulkSummary(
-        `AI triaged and routed ${results.length} pending report${results.length === 1 ? '' : 's'}.`,
+        routed === results.length
+          ? `AI triaged and routed ${routed} pending report${routed === 1 ? '' : 's'}.`
+          : `AI triaged ${results.length} pending report${results.length === 1 ? '' : 's'} and routed ${routed}. Add maintenance staff to route the rest.`,
       )
     } catch (error) {
       setBulkSummary(error instanceof Error ? error.message : 'Bulk triage failed.')
@@ -544,24 +552,31 @@ export default function AdminReports() {
                 <p className="text-[10.5px] font-bold uppercase tracking-wide text-violet-500">
                   Routed to
                 </p>
-                <div className="mt-2 flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-600 text-[13px] font-bold text-white">
-                    {verdict.technician.initials}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[14px] font-bold text-slate-900">
-                      {verdict.technician.name}
-                    </p>
-                    <p className="truncate text-[12px] text-slate-500">
-                      {verdict.technician.specialty} · {verdict.technician.assigned.length} active
-                      job{verdict.technician.assigned.length === 1 ? '' : 's'} ·{' '}
-                      {verdict.technician.status}
-                    </p>
+                {verdict.technician ? (
+                  <div className="mt-2 flex items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-600 text-[13px] font-bold text-white">
+                      {verdict.technician.initials}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-bold text-slate-900">
+                        {verdict.technician.name}
+                      </p>
+                      <p className="truncate text-[12px] text-slate-500">
+                        {verdict.technician.specialty} · {verdict.technician.assigned.length} active
+                        job{verdict.technician.assigned.length === 1 ? '' : 's'} ·{' '}
+                        {verdict.technician.status}
+                      </p>
+                    </div>
+                    <span className="ml-auto shrink-0 rounded-lg bg-white px-2.5 py-1 text-[11.5px] font-bold text-violet-700 ring-1 ring-inset ring-violet-200">
+                      {verdict.matchScore}% match
+                    </span>
                   </div>
-                  <span className="ml-auto shrink-0 rounded-lg bg-white px-2.5 py-1 text-[11.5px] font-bold text-violet-700 ring-1 ring-inset ring-violet-200">
-                    {verdict.matchScore}% match
-                  </span>
-                </div>
+                ) : (
+                  <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">
+                    No maintenance staff on file, so there is nobody to route this job to yet.
+                    Add technicians under Maintenance Staff, then triage this report again.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -600,13 +615,15 @@ export default function AdminReports() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (!verdict.technician) return
                     applyAssignment(triaging, verdict)
                     setTriaging(null)
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-violet-700"
+                  disabled={!verdict.technician}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300"
                 >
                   <CheckCircle2 className="h-4 w-4" strokeWidth={2} />
-                  Assign to {verdict.technician.name}
+                  {verdict.technician ? `Assign to ${verdict.technician.name}` : 'No technician to assign'}
                 </button>
               </div>
             </div>

@@ -89,37 +89,18 @@ export interface RankedEntry {
 
 export const reports: Report[] = []
 
-export const reportHistory = [
-  { id: 1, date: 'May 16, 2025 · 09:15 AM', action: 'Report submitted by Juan Dela Cruz', actor: 'JD' },
-  { id: 2, date: 'May 16, 2025 · 10:02 AM', action: 'Under review by Admin User', actor: 'AU' },
-  { id: 3, date: 'May 16, 2025 · 10:30 AM', action: 'Status changed to Pending', actor: 'AU' },
-]
+export interface ReportHistoryEntry {
+  id: number
+  date: string
+  action: string
+  actor: string
+}
+
+export const reportHistory: ReportHistoryEntry[] = []
 
 export const instructorStats: StatCardEntry[] = []
 
-export const announcements: Announcement[] = [
-  {
-    id: 1,
-    title: 'Maintenance Schedule',
-    description: 'The computer laboratory will undergo maintenance on May 20, 2025.',
-    date: 'May 15, 2025',
-    tone: 'blue',
-  },
-  {
-    id: 2,
-    title: 'New Reporting Guidelines',
-    description: 'Please follow the new guidelines when submitting a defect report.',
-    date: 'May 10, 2025',
-    tone: 'red',
-  },
-  {
-    id: 3,
-    title: 'System Update',
-    description: 'Campus Care will have a system update on May 18, 2025 (Sunday).',
-    date: 'May 8, 2025',
-    tone: 'blue',
-  },
-]
+export const announcements: Announcement[] = []
 
 export const quickActions = [
   { title: 'Report a Defect', description: 'Submit a new damage report', to: '/report-damage', icon: 'plus' },
