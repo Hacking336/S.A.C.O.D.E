@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Bell, MessageCircle, ChevronDown, LogOut, RefreshCw, UserRound, Wrench } from 'lucide-react'
-import { adminUser, currentUser, notificationFeed, type NotificationItem, type NotificationKind } from '../data/mock'
+import { adminUser, currentUser, type NotificationItem, type NotificationKind } from '../data/mock'
 import { maintenanceUser } from '../data/maintenanceMock'
 import { useMyWorkOrders } from '../data/maintenanceMock'
+import { useNotifications, markNotificationRead, markAllNotificationsRead } from '../data/notificationStore'
 import { UserAvatar } from './Avatar'
 
 interface PageHeaderProps {
@@ -28,6 +29,7 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
 
   // Real unread counts only — never a decorative dot.
   const allMyWorkOrders = useMyWorkOrders()
+  const storeNotifications = useNotifications(variant === 'staff' ? 'staff' : variant)
 
   const baseNotifications: NotificationItem[] =
     variant === 'staff'
@@ -39,7 +41,14 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
           time: o.date,
           read: o.status !== 'PENDING',
         }))
-      : notificationFeed
+      : storeNotifications.map((n) => ({
+          id: n.id,
+          kind: n.kind,
+          title: n.title,
+          message: n.message,
+          time: n.time,
+          read: n.read,
+        }))
 
   const [readIds, setReadIds] = useState<Set<number>>(new Set())
   const notifItems = baseNotifications.map((n) =>
@@ -113,7 +122,14 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
                 {unreadCount > 0 && (
                   <button
                     type="button"
-                    onClick={() => setReadIds(new Set(notifItems.map((n) => n.id)))}
+                    onClick={() => {
+                      if (variant === 'staff') {
+                        setReadIds(new Set(notifItems.map((n) => n.id)))
+                      } else {
+                        markAllNotificationsRead(variant)
+                        setReadIds(new Set(notifItems.map((n) => n.id)))
+                      }
+                    }}
                     className="text-[12px] font-semibold text-blue-600 hover:text-blue-700"
                   >
                     Mark all read
@@ -130,7 +146,10 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setReadIds((prev) => new Set(prev).add(item.id))}
+                      onClick={() => {
+                        setReadIds((prev) => new Set(prev).add(item.id))
+                        if (variant !== 'staff') markNotificationRead(item.id)
+                      }}
                       className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-slate-50 ${
                         item.read ? 'bg-white' : 'bg-blue-50/40'
                       }`}

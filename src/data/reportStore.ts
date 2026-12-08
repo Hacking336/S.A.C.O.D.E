@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { allReports, type AdminReportRow } from './adminMock'
 import type { ReportStatus } from './mock'
+import { addNotification } from './notificationStore'
 
 /* ------------------------------------------------------------------
    Campus Care — the one report queue, now shared across browsers via
@@ -93,6 +94,13 @@ export async function addReport(report: Omit<AdminReportRow, 'id' | 'date'>): Pr
   saveLocal(reports)
   emit()
 
+  addNotification({
+    kind: 'submitted',
+    title: `New report: ${row.equipment}`,
+    message: `${row.location} · reported by ${row.reportedBy}`,
+    scope: 'global',
+  })
+
   // persist to shared store
   try {
     const res = await fetch(API_URL, {
@@ -116,9 +124,49 @@ export async function addReport(report: Omit<AdminReportRow, 'id' | 'date'>): Pr
 }
 
 export function updateReport(id: string, patch: Partial<AdminReportRow>) {
+  const before = reports.find((r) => r.id === id)
   reports = reports.map((report) => (report.id === id ? { ...report, ...patch } : report))
   saveLocal(reports)
   emit()
+
+  const after = reports.find((r) => r.id === id)
+  if (before && after) {
+    if (patch.assignedTo !== undefined && patch.assignedTo !== before.assignedTo) {
+      if (patch.assignedTo) {
+        addNotification({
+          kind: 'assigned',
+          title: `Report ${id} assigned`,
+          message: `${after.equipment} → ${patch.assignedTo}`,
+          scope: 'global',
+        })
+      }
+    }
+    if (patch.status !== undefined && patch.status !== before.status) {
+      if (patch.status === 'RESOLVED') {
+        addNotification({
+          kind: 'resolved',
+          title: `Report ${id} resolved`,
+          message: `${after.equipment} · ${after.location}`,
+          scope: 'global',
+        })
+      } else if (patch.status === 'IN PROGRESS') {
+        addNotification({
+          kind: 'updated',
+          title: `Report ${id} in progress`,
+          message: `${after.equipment} · ${after.location}`,
+          scope: 'global',
+        })
+      } else if (patch.status === 'CANCELLED') {
+        addNotification({
+          kind: 'updated',
+          title: `Report ${id} cancelled`,
+          message: `${after.equipment} · ${after.location}`,
+          scope: 'global',
+        })
+      }
+    }
+  }
+
   // persist
   fetch(`${API_URL}/${encodeURIComponent(id)}`, {
     method: 'PATCH',

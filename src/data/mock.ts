@@ -133,7 +133,7 @@ export const topLocations: RankedEntry[] = []
 
 /* -------------------------- Notifications ----------------------- */
 
-export type NotificationKind = 'resolved' | 'updated' | 'assigned' | 'comment' | 'reminder'
+export type NotificationKind = 'submitted' | 'resolved' | 'updated' | 'assigned' | 'comment' | 'reminder'
 
 export interface NotificationItem {
   id: number

@@ -30,7 +30,8 @@ export default function MyReports() {
         report.id.toLowerCase().includes(q) ||
         report.equipment.toLowerCase().includes(q) ||
         report.location.toLowerCase().includes(q) ||
-        (report.building ?? '').toLowerCase().includes(q)
+        (report.building ?? '').toLowerCase().includes(q) ||
+        (report.reportedBy ?? '').toLowerCase().includes(q)
       return matchesTab && matchesPriority && matchesQuery
     })
   }, [reports, tab, query, priority])
@@ -165,6 +166,9 @@ export default function MyReports() {
                 </p>
                 <p className="mt-0.5 text-[12.5px] text-slate-400">
                   {report.date} <span className="text-slate-300">·</span> {report.time ?? ''}
+                </p>
+                <p className="mt-0.5 text-[12px] text-slate-400">
+                  Reported by <span className="font-medium text-slate-500">{report.reportedBy}</span>
                 </p>
               </div>
 

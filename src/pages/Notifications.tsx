@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   CheckCheck,
   CheckCircle2,
@@ -9,9 +8,11 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
-import { notificationFeed, type NotificationKind } from '../data/mock'
+import { type NotificationKind } from '../data/mock'
+import { useNotifications, markNotificationRead, markAllNotificationsRead } from '../data/notificationStore'
 
 const KIND_STYLES: Record<NotificationKind, { icon: LucideIcon; box: string }> = {
+  submitted: { icon: RefreshCw, box: 'bg-blue-100 text-blue-600' },
   resolved: { icon: CheckCircle2, box: 'bg-green-100 text-green-600' },
   updated: { icon: RefreshCw, box: 'bg-blue-100 text-blue-600' },
   assigned: { icon: Wrench, box: 'bg-violet-100 text-violet-600' },
@@ -20,12 +21,11 @@ const KIND_STYLES: Record<NotificationKind, { icon: LucideIcon; box: string }> =
 }
 
 export default function Notifications() {
-  const [items, setItems] = useState(notificationFeed)
+  const items = useNotifications('instructor')
   const unread = items.filter((item) => !item.read).length
 
-  const markAllRead = () => setItems((prev) => prev.map((item) => ({ ...item, read: true })))
-  const markRead = (id: number) =>
-    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, read: true } : item)))
+  const markAllRead = () => markAllNotificationsRead('instructor')
+  const markRead = (id: number) => markNotificationRead(id)
 
   return (
     <>
