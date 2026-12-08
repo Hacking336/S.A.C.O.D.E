@@ -7,13 +7,48 @@ export interface AuthUser {
   role: string
 }
 
-const STORAGE_KEY = 'campuscare.auth.v1'
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/reports\/?$/, '') || '/api'
+interface StoredUser extends AuthUser {
+  password: string
+}
 
-const load = (): { token: string | null; user: AuthUser | null } => {
+const USERS_KEY = 'campuscare.users.v1'
+const AUTH_KEY = 'campuscare.auth.v1'
+
+const seedUsers: StoredUser[] = [
+  { id: 1, fullName: 'Campus Care Admin', email: 'admin@mabini.edu.ph', role: 'ADMIN', password: 'admin' },
+]
+
+const loadUsers = (): StoredUser[] => {
+  if (typeof window === 'undefined') return [...seedUsers]
+  try {
+    const raw = window.localStorage.getItem(USERS_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed as StoredUser[]
+    }
+  } catch {
+    // ignore
+  }
+  // seed
+  window.localStorage.setItem(USERS_KEY, JSON.stringify(seedUsers))
+  return [...seedUsers]
+}
+
+const saveUsers = (users: StoredUser[]) => {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(USERS_KEY, JSON.stringify(users))
+  } catch {
+    // ignore
+  }
+}
+
+let users: StoredUser[] = loadUsers()
+
+const loadAuth = (): { token: string | null; user: AuthUser | null } => {
   if (typeof window === 'undefined') return { token: null, user: null }
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const raw = window.localStorage.getItem(AUTH_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
       if (parsed && typeof parsed === 'object') {
@@ -26,7 +61,7 @@ const load = (): { token: string | null; user: AuthUser | null } => {
   return { token: null, user: null }
 }
 
-let state = load()
+let state = loadAuth()
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l) }
@@ -45,28 +80,24 @@ export function getUser(): AuthUser | null {
 }
 
 export async function login(email: string, password: string): Promise<AuthUser> {
-  const res = await fetch(`${API_BASE}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error((err as { error?: string }).error || 'Login failed')
+  const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
+  if (!found || found.password !== password) {
+    throw new Error('Invalid email or password')
   }
-  const data = (await res.json()) as { token: string; user: AuthUser }
-  state = { token: data.token, user: data.user }
+  const user: AuthUser = { id: found.id, fullName: found.fullName, email: found.email, role: found.role }
+  const token = `demo-${found.id}-${Date.now()}`
+  state = { token, user }
   if (typeof window !== 'undefined') {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    window.localStorage.setItem(AUTH_KEY, JSON.stringify(state))
   }
   emit()
-  return data.user
+  return user
 }
 
 export function logout() {
   state = { token: null, user: null }
   if (typeof window !== 'undefined') {
-    window.localStorage.removeItem(STORAGE_KEY)
+    window.localStorage.removeItem(AUTH_KEY)
   }
   emit()
 }
@@ -77,26 +108,19 @@ export async function createMaintenanceAccount(input: {
   password: string
   role?: string
 }): Promise<AuthUser> {
-  const token = state.token
-  const res = await fetch(`${API_BASE}/auth/users`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({
-      fullName: input.fullName,
-      email: input.email,
-      password: input.password,
-      role: input.role || 'MAINTENANCE',
-    }),
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error((err as { error?: string }).error || 'Create account failed')
+  if (users.some((u) => u.email.toLowerCase() === input.email.trim().toLowerCase())) {
+    throw new Error('Email already exists')
   }
-  const data = (await res.json()) as { user: AuthUser }
-  return data.user
+  const newUser: StoredUser = {
+    id: Date.now(),
+    fullName: input.fullName.trim(),
+    email: input.email.trim(),
+    role: input.role || 'MAINTENANCE',
+    password: input.password,
+  }
+  users = [...users, newUser]
+  saveUsers(users)
+  return { id: newUser.id, fullName: newUser.fullName, email: newUser.email, role: newUser.role }
 }
 
 export function isAdmin(): boolean {
