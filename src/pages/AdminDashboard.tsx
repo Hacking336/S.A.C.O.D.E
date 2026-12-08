@@ -1,16 +1,37 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowUpNarrowWide, Eye, ChevronRight } from 'lucide-react'
+import { ArrowUpNarrowWide, Eye, ChevronRight, PieChart as PieChartIcon } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
 import { StatCard, type Tone } from '../components/StatCard'
 import { StatusBadge, PriorityBadge } from '../components/Badges'
-import { adminStats, recentAdminReports, reportsByPriority, reportsByStatus } from '../data/mock'
+import type { Priority, ReportStatus } from '../data/mock'
 import { ReportPriorityQueue } from '../lib/reportPriorityQueue'
+import { useReports } from '../data/reportStore'
 
 const AXIS_TICK = { fill: '#94A3B8', fontSize: 12 }
 
-// DSA #1 — max heap: Critical first, then High, Medium, Low.
-const recentReportsByUrgency = ReportPriorityQueue.from(recentAdminReports).drainSorted()
+const STATUS_ORDER: ReportStatus[] = ['PENDING', 'IN PROGRESS', 'RESOLVED', 'CANCELLED']
+const STATUS_LABELS: Record<ReportStatus, string> = {
+  PENDING: 'Pending',
+  'IN PROGRESS': 'In Progress',
+  RESOLVED: 'Resolved',
+  CANCELLED: 'Cancelled',
+}
+const STATUS_COLORS: Record<ReportStatus, string> = {
+  PENDING: '#F59E0B',
+  'IN PROGRESS': '#8B5CF6',
+  RESOLVED: '#22C55E',
+  CANCELLED: '#94A3B8',
+}
+
+const PRIORITY_ORDER: Priority[] = ['Critical', 'High', 'Medium', 'Low']
+const PRIORITY_COLORS: Record<Priority, string> = {
+  Critical: '#EF4444',
+  High: '#F97316',
+  Medium: '#3B82F6',
+  Low: '#94A3B8',
+}
 
 function ChartCard({
   title,
@@ -27,7 +48,72 @@ function ChartCard({
   )
 }
 
+function ChartEmpty() {
+  return (
+    <div className="grid h-[220px] place-items-center rounded-lg border border-dashed border-slate-200 bg-slate-50/60 px-6 text-center">
+      <div>
+        <PieChartIcon className="mx-auto h-8 w-8 text-slate-300" strokeWidth={1.8} />
+        <p className="mt-3 text-[13.5px] font-semibold text-slate-700">No reports yet</p>
+        <p className="mt-1 text-[12.5px] text-slate-500">
+          This chart fills in as damage reports are filed.
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export default function AdminDashboard() {
+  const reports = useReports()
+  const total = reports.length
+
+  const countByStatus = useMemo(
+    () =>
+      STATUS_ORDER.map((status) => {
+        const value = reports.filter((report) => report.status === status).length
+        return {
+          status,
+          name: STATUS_LABELS[status],
+          color: STATUS_COLORS[status],
+          value,
+          percent: total > 0 ? `${((value / total) * 100).toFixed(1)}%` : '0%',
+        }
+      }),
+    [reports, total],
+  )
+
+  const countByPriority = useMemo(
+    () =>
+      PRIORITY_ORDER.map((priority) => {
+        const value = reports.filter((report) => report.priority === priority).length
+        return {
+          priority,
+          name: priority,
+          color: PRIORITY_COLORS[priority],
+          value,
+          percent: total > 0 ? `${((value / total) * 100).toFixed(1)}%` : '0%',
+        }
+      }),
+    [reports, total],
+  )
+
+  // DSA #1 — max heap: Critical first, then High, Medium, Low.
+  const recentReportsByUrgency = useMemo(
+    () => ReportPriorityQueue.from(reports).drainSorted().slice(0, 5),
+    [reports],
+  )
+
+  const statCards = useMemo(() => {
+    const count = (status: ReportStatus) =>
+      reports.filter((report) => report.status === status).length
+    return [
+      { label: 'Total Reports', value: total, tone: 'blue' as Tone, icon: 'file' },
+      { label: 'Pending', value: count('PENDING'), tone: 'orange' as Tone, icon: 'clock' },
+      { label: 'In Progress', value: count('IN PROGRESS'), tone: 'purple' as Tone, icon: 'wrench' },
+      { label: 'Resolved', value: count('RESOLVED'), tone: 'green' as Tone, icon: 'check' },
+      { label: 'Cancelled', value: count('CANCELLED'), tone: 'slate' as Tone, icon: 'x' },
+    ]
+  }, [reports, total])
+
   return (
     <>
       <PageHeader
@@ -38,12 +124,12 @@ export default function AdminDashboard() {
 
       {/* --------------------------- Stat cards --------------------------- */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {adminStats.map((stat) => (
+        {statCards.map((stat) => (
           <StatCard
             key={stat.label}
             label={stat.label}
             value={stat.value}
-            tone={stat.tone as Tone}
+            tone={stat.tone}
             icon={stat.icon}
           />
         ))}
@@ -52,25 +138,86 @@ export default function AdminDashboard() {
       {/* ------------------------------ Charts ---------------------------- */}
       <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
         <ChartCard title="Reports by Status">
-          <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,220px)_1fr]">
-            <div className="relative h-[220px] w-full">
+          {total === 0 ? (
+            <ChartEmpty />
+          ) : (
+            <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,220px)_1fr]">
+              <div className="relative h-[220px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={countByStatus}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={58}
+                      outerRadius={88}
+                      paddingAngle={2}
+                      stroke="none"
+                    >
+                      {countByStatus.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value: number, name: string) => [`${value} reports`, name]}
+                      contentStyle={{
+                        borderRadius: 10,
+                        border: '1px solid #E2E8F0',
+                        fontSize: 12.5,
+                        boxShadow: '0 12px 30px rgba(15,23,42,0.12)',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 grid place-items-center">
+                  <div className="text-center">
+                    <p className="text-[24px] font-bold leading-none text-slate-900">{total}</p>
+                    <p className="mt-1 text-[11.5px] font-medium text-slate-400">Total</p>
+                  </div>
+                </div>
+              </div>
+
+              <ul className="space-y-3">
+                {countByStatus.map((item) => (
+                  <li key={item.name} className="flex items-center gap-3">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="flex-1 truncate text-[13px] text-slate-600">{item.name}</span>
+                    <span className="text-[13.5px] font-bold text-slate-900">{item.value}</span>
+                    <span className="w-11 text-right text-[12px] text-slate-400">{item.percent}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </ChartCard>
+
+        <ChartCard title="Reports by Priority">
+          {total === 0 ? (
+            <ChartEmpty />
+          ) : (
+            <div className="h-[220px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={reportsByStatus}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={58}
-                    outerRadius={88}
-                    paddingAngle={2}
-                    stroke="none"
-                  >
-                    {reportsByStatus.map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                  </Pie>
+                <BarChart
+                  data={countByPriority}
+                  layout="vertical"
+                  margin={{ top: 4, right: 24, bottom: 4, left: 4 }}
+                  barCategoryGap={22}
+                >
+                  <XAxis type="number" tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    tick={AXIS_TICK}
+                    axisLine={false}
+                    tickLine={false}
+                    width={68}
+                  />
                   <Tooltip
-                    formatter={(value: number, name: string) => [`${value} reports`, name]}
+                    cursor={{ fill: 'rgba(37,99,235,0.06)' }}
+                    formatter={(value: number) => [`${value} reports`, 'Reports']}
                     contentStyle={{
                       borderRadius: 10,
                       border: '1px solid #E2E8F0',
@@ -78,68 +225,15 @@ export default function AdminDashboard() {
                       boxShadow: '0 12px 30px rgba(15,23,42,0.12)',
                     }}
                   />
-                </PieChart>
+                  <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+                    {countByPriority.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
               </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                <div className="text-center">
-                  <p className="text-[24px] font-bold leading-none text-slate-900">128</p>
-                  <p className="mt-1 text-[11.5px] font-medium text-slate-400">Total</p>
-                </div>
-              </div>
             </div>
-
-            <ul className="space-y-3">
-              {reportsByStatus.map((item) => (
-                <li key={item.name} className="flex items-center gap-3">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <span className="flex-1 truncate text-[13px] text-slate-600">{item.name}</span>
-                  <span className="text-[13.5px] font-bold text-slate-900">{item.value}</span>
-                  <span className="w-11 text-right text-[12px] text-slate-400">{item.percent}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </ChartCard>
-
-        <ChartCard title="Reports by Priority">
-          <div className="h-[220px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={reportsByPriority}
-                layout="vertical"
-                margin={{ top: 4, right: 24, bottom: 4, left: 4 }}
-                barCategoryGap={22}
-              >
-                <XAxis type="number" tick={AXIS_TICK} axisLine={false} tickLine={false} />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  tick={AXIS_TICK}
-                  axisLine={false}
-                  tickLine={false}
-                  width={68}
-                />
-                <Tooltip
-                  cursor={{ fill: 'rgba(37,99,235,0.06)' }}
-                  formatter={(value: number) => [`${value} reports`, 'Reports']}
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: '1px solid #E2E8F0',
-                    fontSize: 12.5,
-                    boxShadow: '0 12px 30px rgba(15,23,42,0.12)',
-                  }}
-                />
-                <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                  {reportsByPriority.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          )}
         </ChartCard>
       </div>
 
@@ -162,87 +256,99 @@ export default function AdminDashboard() {
           </Link>
         </div>
 
-        {/* phone: one card per report */}
-        <div className="space-y-3 md:hidden">
-          {recentReportsByUrgency.map((report) => (
-            <Link key={report.id} to={`/reports/${report.id}`} className="card block p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-[12px] font-bold text-blue-600">{report.id}</p>
-                  <p className="truncate text-[14px] font-semibold text-slate-900">
-                    {report.equipment}
-                  </p>
-                  <p className="truncate text-[12.5px] text-slate-500">
-                    {report.location} · {report.reportedBy}
-                  </p>
-                </div>
-                <PriorityBadge priority={report.priority} />
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                <StatusBadge status={report.status} />
-                <span className="text-[12px] text-slate-400">{report.date}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        <div className="card hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[900px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80">
-                {['Report ID', 'Equipment', 'Location', 'Reported By', 'Status', 'Priority', 'Date Reported', 'Actions'].map(
-                  (heading) => (
-                    <th
-                      key={heading}
-                      className="whitespace-nowrap px-5 py-3.5 text-[11.5px] font-semibold uppercase tracking-wider text-slate-500"
-                    >
-                      {heading}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
+        {recentReportsByUrgency.length === 0 ? (
+          <div className="card grid place-items-center px-6 py-16 text-center">
+            <PieChartIcon className="h-9 w-9 text-slate-300" strokeWidth={1.8} />
+            <p className="mt-3 text-[14px] font-semibold text-slate-800">No reports yet</p>
+            <p className="mt-1 max-w-sm text-[12.5px] text-slate-500">
+              Nothing has been reported so far. New damage reports appear here, most urgent first.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* phone: one card per report */}
+            <div className="space-y-3 md:hidden">
               {recentReportsByUrgency.map((report) => (
-                <tr
-                  key={report.id}
-                  className="border-b border-slate-100 transition last:border-0 hover:bg-slate-50/70"
-                >
-                  <td className="whitespace-nowrap px-5 py-4 text-[13.5px] font-semibold text-blue-600">
-                    <Link to={`/reports/${report.id}`}>{report.id}</Link>
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4 text-[13.5px] text-slate-700">
-                    {report.equipment}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4 text-[13.5px] text-slate-600">
-                    {report.location}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4 text-[13.5px] text-slate-600">
-                    {report.reportedBy}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <StatusBadge status={report.status} />
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4">
+                <Link key={report.id} to={`/reports/${report.id}`} className="card block p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[12px] font-bold text-blue-600">{report.id}</p>
+                      <p className="truncate text-[14px] font-semibold text-slate-900">
+                        {report.equipment}
+                      </p>
+                      <p className="truncate text-[12.5px] text-slate-500">
+                        {report.location} · {report.reportedBy}
+                      </p>
+                    </div>
                     <PriorityBadge priority={report.priority} />
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4 text-[13.5px] text-slate-600">
-                    {report.date}
-                  </td>
-                  <td className="px-5 py-4">
-                    <Link
-                      to={`/reports/${report.id}`}
-                      className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600"
-                      aria-label={`View ${report.id}`}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Link>
-                  </td>
-                </tr>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                    <StatusBadge status={report.status} />
+                    <span className="text-[12px] text-slate-400">{report.date}</span>
+                  </div>
+                </Link>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+
+            <div className="card hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[900px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80">
+                    {['Report ID', 'Equipment', 'Location', 'Reported By', 'Status', 'Priority', 'Date Reported', 'Actions'].map(
+                      (heading) => (
+                        <th
+                          key={heading}
+                          className="whitespace-nowrap px-5 py-3.5 text-[11.5px] font-semibold uppercase tracking-wider text-slate-500"
+                        >
+                          {heading}
+                        </th>
+                      ),
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentReportsByUrgency.map((report) => (
+                    <tr
+                      key={report.id}
+                      className="border-b border-slate-100 transition last:border-0 hover:bg-slate-50/70"
+                    >
+                      <td className="whitespace-nowrap px-5 py-4 text-[13.5px] font-semibold text-blue-600">
+                        <Link to={`/reports/${report.id}`}>{report.id}</Link>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-[13.5px] text-slate-700">
+                        {report.equipment}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-[13.5px] text-slate-600">
+                        {report.location}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-[13.5px] text-slate-600">
+                        {report.reportedBy}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        <StatusBadge status={report.status} />
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        <PriorityBadge priority={report.priority} />
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-[13.5px] text-slate-600">
+                        {report.date}
+                      </td>
+                      <td className="px-5 py-4">
+                        <Link
+                          to={`/reports/${report.id}`}
+                          className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600"
+                          aria-label={`View ${report.id}`}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </section>
     </>
   )
