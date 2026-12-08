@@ -5,6 +5,7 @@ import { adminUser, currentUser, type NotificationItem, type NotificationKind } 
 import { maintenanceUser } from '../data/maintenanceMock'
 import { useMyWorkOrders } from '../data/maintenanceMock'
 import { useNotifications, markNotificationRead, markAllNotificationsRead } from '../data/notificationStore'
+import { logout as authLogout } from '../data/authStore'
 import { UserAvatar } from './Avatar'
 
 interface PageHeaderProps {
@@ -239,7 +240,7 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
                   )}
                   <button
                     type="button"
-                    onClick={() => navigate('/')}
+                    onClick={() => { authLogout(); navigate('/admin/login', { replace: true }) }}
                     className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px] text-red-600 hover:bg-red-50"
                   >
                     <LogOut className="h-4 w-4" />

@@ -2,19 +2,33 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ShieldCheck } from 'lucide-react'
 import { Seal } from '../components/Seal'
+import { login } from '../data/authStore'
 
-/**
- * Administrator sign-in — a separate door from the instructor sign-in.
- *
- * Same night-building backdrop and seal as /, but the badge, the copy and the
- * destination make it clear this is the admin side. Like the instructor form it
- * has no credentials and no validation: the button routes straight to /admin.
- */
-const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path.startsWith('/') ? path.slice(1) : path}`
 
 export default function AdminLogin() {
   const navigate = useNavigate()
   const [logoSrc, setLogoSrc] = useState<string | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      const u = await login(email, password)
+      if (u.role === 'MAINTENANCE') navigate('/maintenance', { replace: true })
+      else if (u.role === 'ADMIN') navigate('/admin', { replace: true })
+      else throw new Error('This portal is for admin and maintenance staff only.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <div
@@ -36,7 +50,6 @@ export default function AdminLogin() {
           </span>
         </div>
 
-        {/* ---------------------------- Header ---------------------------- */}
         <header className="mt-6 flex flex-col items-center text-center">
           {logoSrc ? (
             <img
@@ -49,7 +62,6 @@ export default function AdminLogin() {
           ) : (
             <>
               <Seal size={100} />
-              {/* probe for the logo file; replaces the seal when it exists */}
               <img
                 src={asset('images/sacode-logo.png')}
                 alt="Mabini Colleges, Inc. logo"
@@ -69,15 +81,37 @@ export default function AdminLogin() {
           </p>
         </header>
 
-        {/* --------------------------- Sign in ---------------------------- */}
         <main className="flex flex-1 flex-col items-center justify-center gap-4 py-10">
-          <button
-            type="button"
-            onClick={() => navigate('/admin')}
-            className="w-full max-w-md rounded-xl bg-blue-600 py-3.5 text-[14.5px] font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300/60"
-          >
-            Sign In to Admin Dashboard
-          </button>
+          <form onSubmit={submit} className="w-full max-w-md space-y-3 rounded-xl bg-white/10 p-5 backdrop-blur">
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wide text-white/80">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-white/20 bg-white/90 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-400"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wide text-white/80">Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-white/20 bg-white/90 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-400"
+                required
+              />
+            </div>
+            {error && <p className="text-sm text-red-200">{error}</p>}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-lg bg-blue-600 py-3 text-[14.5px] font-semibold text-white shadow-lg transition hover:bg-blue-700 disabled:opacity-60"
+            >
+              {loading ? 'Signing in…' : 'Sign In'}
+            </button>
+          </form>
 
           <Link
             to="/"
@@ -88,9 +122,8 @@ export default function AdminLogin() {
           </Link>
         </main>
 
-        {/* ---------------------------- Footer ---------------------------- */}
         <footer className="text-center text-[12px] text-white/80">
-          © 2025 Mabini Colleges, Inc. All rights reserved.
+          Default admin: admin@mabini.edu.ph / admin
         </footer>
       </div>
     </div>

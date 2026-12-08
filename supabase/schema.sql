@@ -33,6 +33,7 @@ create table public.users (
   role          text        not null default 'INSTRUCTOR'
                 check (role in ('INSTRUCTOR', 'ADMIN', 'MAINTENANCE')),
   avatar_url    text,
+  password_hash text,
   is_active     boolean     not null default true,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()

@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from './layouts/AppLayout'
+import { ProtectedRoute } from './components/ProtectedRoute'
 import Login from './pages/Login'
 import AdminLogin from './pages/AdminLogin'
 import InstructorDashboard from './pages/InstructorDashboard'
@@ -45,26 +46,26 @@ export default function App() {
 
       {/* ---------------------- Maintenance Staff ---------------------- */}
       <Route element={<AppLayout variant="staff" />}>
-        <Route path="/maintenance" element={<MaintenanceDashboard />} />
-        <Route path="/maintenance/tasks" element={<MaintenanceTasks />} />
+        <Route path="/maintenance" element={<ProtectedRoute roles={['MAINTENANCE','ADMIN']}><MaintenanceDashboard /></ProtectedRoute>} />
+        <Route path="/maintenance/tasks" element={<ProtectedRoute roles={['MAINTENANCE','ADMIN']}><MaintenanceTasks /></ProtectedRoute>} />
       </Route>
 
       {/* ---------------------------- Admin ---------------------------- */}
       <Route element={<AppLayout variant="admin" />}>
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/admin/analytics" element={<Analytics />} />
-        <Route path="/admin/reports" element={<AdminReports />} />
-        <Route path="/admin/equipment" element={<Equipment variant="admin" />} />
-        <Route path="/admin/locations" element={<AdminLocations />} />
-        <Route path="/admin/maintenance" element={<AdminStaff />} />
+        <Route path="/admin" element={<ProtectedRoute roles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin/analytics" element={<ProtectedRoute roles={['ADMIN']}><Analytics /></ProtectedRoute>} />
+        <Route path="/admin/reports" element={<ProtectedRoute roles={['ADMIN']}><AdminReports /></ProtectedRoute>} />
+        <Route path="/admin/equipment" element={<ProtectedRoute roles={['ADMIN']}><Equipment variant="admin" /></ProtectedRoute>} />
+        <Route path="/admin/locations" element={<ProtectedRoute roles={['ADMIN']}><AdminLocations /></ProtectedRoute>} />
+        <Route path="/admin/maintenance" element={<ProtectedRoute roles={['ADMIN']}><AdminStaff /></ProtectedRoute>} />
         {/* legacy sidebar path kept as an alias */}
-        <Route path="/admin/staff" element={<AdminStaff />} />
-        <Route path="/admin/users" element={<AdminUsers />} />
-        <Route path="/admin/announcements" element={<AdminAnnouncements />} />
-        <Route path="/admin/profile" element={<Profile variant="admin" />} />
-        <Route path="/admin/logs" element={<AdminAuditLogs />} />
+        <Route path="/admin/staff" element={<ProtectedRoute roles={['ADMIN']}><AdminStaff /></ProtectedRoute>} />
+        <Route path="/admin/users" element={<ProtectedRoute roles={['ADMIN']}><AdminUsers /></ProtectedRoute>} />
+        <Route path="/admin/announcements" element={<ProtectedRoute roles={['ADMIN']}><AdminAnnouncements /></ProtectedRoute>} />
+        <Route path="/admin/profile" element={<ProtectedRoute roles={['ADMIN']}><Profile variant="admin" /></ProtectedRoute>} />
+        <Route path="/admin/logs" element={<ProtectedRoute roles={['ADMIN']}><AdminAuditLogs /></ProtectedRoute>} />
         {/* legacy sidebar path kept as an alias */}
-        <Route path="/admin/audit-logs" element={<AdminAuditLogs />} />
+        <Route path="/admin/audit-logs" element={<ProtectedRoute roles={['ADMIN']}><AdminAuditLogs /></ProtectedRoute>} />
       </Route>
 
       <Route
