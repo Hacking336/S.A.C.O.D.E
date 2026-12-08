@@ -1,13 +1,13 @@
-import { useSyncExternalStore } from 'react'
 import type { AdminReportRow } from './adminMock'
 import type { ReportStatus } from './mock'
-import { setReportStatus } from './reportStore'
+import { setReportStatus, useReports } from './reportStore'
 
 /* ------------------------------------------------------------------
    Campus Care — mock data for the Maintenance Staff module.
-   One technician signs in (Rey Manalo) and sees the work orders that
-   are assigned to him. Status changes are kept in a tiny module store
-   so the dashboard and the task list always agree.
+   Work orders are now DERIVED from the shared report queue: a report
+   assigned to the signed-in technician becomes a work order. This keeps
+   the maintenance board in sync with admin triage across browsers and
+   page refreshes (assignments persist in D1 via the report row).
 ------------------------------------------------------------------ */
 
 export const maintenanceUser = {
@@ -27,6 +27,7 @@ export interface TriageNote {
   issue: string
   /** 0–100 */
   confidence: number
+  summary: string
 }
 
 export interface WorkOrder extends AdminReportRow {
@@ -43,18 +44,40 @@ export const initialWorkOrders: WorkOrder[] = []
 
 /* --------------------------- Little store ------------------------- */
 
-let workOrders: WorkOrder[] = initialWorkOrders
-const listeners = new Set<() => void>()
+const buildingFor = (location: string) => (/^mri/i.test(location) ? 'MRI Building' : 'Main Building')
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+const dueFor = (priority: AdminReportRow['priority']) => {
+  if (priority === 'Critical') return 'Today · end of shift'
+  if (priority === 'High') return 'Today · 5:00 PM'
+  if (priority === 'Medium') return 'Tomorrow'
+  return 'This week'
 }
 
-const getSnapshot = () => workOrders
+function toWorkOrder(report: AdminReportRow): WorkOrder {
+  return {
+    ...report,
+    room: report.room ?? report.location,
+    building: report.building ?? buildingFor(report.location),
+    due: dueFor(report.priority),
+    note: report.triage?.summary ?? report.description ?? '',
+    triage: report.triage
+      ? {
+          engine: report.triage.engine,
+          skill: report.triage.skill,
+          issue: report.triage.issue,
+          confidence: Math.round((report.triage.confidence ?? 0) * 100),
+      summary: report.triage.summary,
+        }
+      : undefined,
+  }
+}
 
+/** All work orders = reports that have been assigned to a technician. */
 export function useWorkOrders(): WorkOrder[] {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+  const reports = useReports()
+  return reports
+    .filter((report) => !!report.assignedTo)
+    .map(toWorkOrder)
 }
 
 /** Jobs that belong to the signed-in technician. */
@@ -69,15 +92,12 @@ export function useOpenWorkOrderCount(): number {
   ).length
 }
 
-/** Used by the admin AI triage step once a report has been routed. */
-export function addWorkOrder(order: WorkOrder) {
-  workOrders = [order, ...workOrders.filter((existing) => existing.id !== order.id)]
-  listeners.forEach((listener) => listener())
+/** No-op kept for backward compatibility; assignments now persist via the report row. */
+export function addWorkOrder(_order: WorkOrder) {
+  // intentionally empty
 }
 
 export function setWorkOrderStatus(id: string, status: ReportStatus) {
-  workOrders = workOrders.map((order) => (order.id === id ? { ...order, status } : order))
-  // Same job, same status: the admin console reads this queue too.
+  // Persist to the shared report queue (D1).
   setReportStatus(id, status)
-  listeners.forEach((listener) => listener())
 }

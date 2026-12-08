@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { CheckCircle2, ClipboardList, Phone, Plus, Wrench } from 'lucide-react'
 import { PageHeader } from '../../components/PageHeader'
 import { Modal } from '../../components/Modal'
+import { updateReport, useReports } from '../../data/reportStore'
 import {
-  allReports,
   maintenanceStaff,
   type MaintenanceStaff,
   type StaffSpecialty,
@@ -18,13 +18,14 @@ const SPECIALTY_STYLES: Record<StaffSpecialty, string> = {
 }
 
 export default function AdminStaff() {
+  const reports = useReports()
   const [staff, setStaff] = useState<MaintenanceStaff[]>(maintenanceStaff)
   const [target, setTarget] = useState<MaintenanceStaff | null>(null)
   const [reportId, setReportId] = useState('')
 
   const available = staff.filter((member) => member.status === 'Available').length
   const onTask = staff.length - available
-  const openReports = allReports.filter(
+  const openReports = reports.filter(
     (report) => report.status !== 'RESOLVED' && report.status !== 'CANCELLED',
   )
 
@@ -43,6 +44,7 @@ export default function AdminStaff() {
           : member,
       ),
     )
+    updateReport(reportId, { assignedTo: target.name, status: 'IN PROGRESS' })
     setTarget(null)
     setReportId('')
   }

@@ -43,7 +43,58 @@ export interface MaintenanceStaff {
   shift: string
 }
 
-export const maintenanceStaff: MaintenanceStaff[] = []
+export const maintenanceStaff: MaintenanceStaff[] = [
+  {
+    id: 'STF-001',
+    name: 'Rey Manalo',
+    initials: 'RM',
+    specialty: 'IT / Computers',
+    status: 'Available',
+    assigned: [],
+    phone: '+63 917 220 1188',
+    shift: '8:00 AM – 5:00 PM',
+  },
+  {
+    id: 'STF-002',
+    name: 'Ana Reyes',
+    initials: 'AR',
+    specialty: 'Electrical',
+    status: 'Available',
+    assigned: [],
+    phone: '+63 917 330 2244',
+    shift: '8:00 AM – 5:00 PM',
+  },
+  {
+    id: 'STF-003',
+    name: 'Marco Dela Cruz',
+    initials: 'MD',
+    specialty: 'Air Conditioning',
+    status: 'Available',
+    assigned: [],
+    phone: '+63 917 440 3355',
+    shift: '8:00 AM – 5:00 PM',
+  },
+  {
+    id: 'STF-004',
+    name: 'Liza Santos',
+    initials: 'LS',
+    specialty: 'Plumbing',
+    status: 'Available',
+    assigned: [],
+    phone: '+63 917 550 4466',
+    shift: '8:00 AM – 5:00 PM',
+  },
+  {
+    id: 'STF-005',
+    name: 'Jun Villanueva',
+    initials: 'JV',
+    specialty: 'General Repair',
+    status: 'Available',
+    assigned: [],
+    phone: '+63 917 660 5577',
+    shift: '8:00 AM – 5:00 PM',
+  },
+]
 
 /* ------------------------------ Users ----------------------------- */
 
@@ -61,7 +112,28 @@ export interface DirectoryUser {
   lastActive: string
 }
 
-export const directoryUsers: DirectoryUser[] = []
+export const directoryUsers: DirectoryUser[] = [
+  {
+    id: 'USR-001',
+    name: 'Campus Admin',
+    initials: 'CA',
+    email: 'admin@mabini.edu.ph',
+    role: 'Admin',
+    department: 'Administration',
+    status: 'Active',
+    lastActive: 'Just now',
+  },
+  {
+    id: 'USR-002',
+    name: 'Rey Manalo',
+    initials: 'RM',
+    email: 'rey.manalo@mabini.edu.ph',
+    role: 'Maintenance Staff',
+    department: 'Maintenance',
+    status: 'Active',
+    lastActive: 'Just now',
+  },
+]
 
 /* ---------------------------- Audit logs -------------------------- */
 
@@ -105,6 +177,14 @@ export interface AdminReportRow {
   assignedTo?: string
   /** Photo attached by the reporter, stored as a data URL so triage can read it. */
   photo?: string
+  /** AI triage result, persisted so the maintenance board survives refresh. */
+  triage?: {
+    engine: 'model' | 'builtin'
+    skill: string
+    issue: string
+    confidence: number
+    summary: string
+  }
 }
 
 /* The live queue (assignments, status changes, submitted reports) lives in

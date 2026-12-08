@@ -16,8 +16,7 @@ import { ReportPriorityQueue } from '../../lib/reportPriorityQueue'
 import { type AdminReportRow } from '../../data/adminMock'
 import { setReportStatus, updateReport, useReports } from '../../data/reportStore'
 import { setWorkOrderStatus } from '../../data/maintenanceMock'
-import type { Priority, ReportStatus } from '../../data/mock'
-import { addWorkOrder, type WorkOrder } from '../../data/maintenanceMock'
+import type { ReportStatus } from '../../data/mock'
 import { triageReport, type TriageVerdict } from '../../lib/aiTriage'
 
 const TABS = ['All', 'Pending', 'In Progress', 'Resolved', 'Cancelled'] as const
@@ -42,15 +41,6 @@ const STATUS_TONE: Record<ReportStatus, string> = {
   'IN PROGRESS': 'border-violet-300 bg-violet-50 text-violet-800',
   RESOLVED: 'border-green-300 bg-green-50 text-green-800',
   CANCELLED: 'border-slate-300 bg-slate-50 text-slate-600',
-}
-
-const buildingFor = (location: string) => (/^mri/i.test(location) ? 'MRI Building' : 'Main Building')
-
-const dueFor = (priority: Priority) => {
-  if (priority === 'Critical') return 'Today · end of shift'
-  if (priority === 'High') return 'Today · 5:00 PM'
-  if (priority === 'Medium') return 'Tomorrow'
-  return 'This week'
 }
 
 const triageInput = (report: AdminReportRow) => ({
@@ -109,30 +99,15 @@ export default function AdminReports() {
       assignedTo: technician,
       priority: result.priority,
       status: report.status === 'PENDING' ? 'IN PROGRESS' : report.status,
-    })
-
-    const order: WorkOrder = {
-      id: report.id,
-      equipment: report.equipment,
-      category: report.category,
-      location: report.location,
-      room: report.location,
-      building: buildingFor(report.location),
-      reportedBy: report.reportedBy,
-      priority: result.priority,
-      status: 'PENDING',
-      date: report.date,
-      due: dueFor(result.priority),
-      note: result.summary,
-      assignedTo: technician,
       triage: {
         engine: result.engine,
         skill: result.skill,
         issue: result.issue,
-        confidence: Math.round(result.confidence * 100),
+        confidence: result.confidence,
+        summary: result.summary,
       },
-    }
-    addWorkOrder(order)
+    })
+
     setAssignedByAi((prev) => ({ ...prev, [report.id]: Math.round(result.confidence * 100) }))
   }
 
