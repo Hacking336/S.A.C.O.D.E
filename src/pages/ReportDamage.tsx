@@ -65,10 +65,10 @@ export default function ReportDamage() {
     setPhoto(null)
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Mock submit — lands in the queue the admin side reads, photo included.
-    const report = addReport({
+    // Submit to the shared queue both sides read, photo included.
+    const report = await addReport({
       equipment: form.equipmentName || form.category || 'Unspecified equipment',
       category: form.category || 'Others',
       brandModel: form.brandModel,

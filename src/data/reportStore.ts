@@ -3,18 +3,15 @@ import { allReports, type AdminReportRow } from './adminMock'
 import type { ReportStatus } from './mock'
 
 /* ------------------------------------------------------------------
-   Campus Care — the one report queue.
-
-   The admin console and the maintenance board used to keep separate
-   copies: an admin could assign a job, a technician could resolve it,
-   and neither page would notice the other. This store is the single
-   source of truth, so status, assignee and photo stay in step on both
-   sides. (Still in memory: reloading the browser reseeds the mocks.)
+   Campus Care — the one report queue, now shared across browsers via
+   the /api/reports endpoint (D1). Falls back to localStorage when the
+   API is unreachable.
 ------------------------------------------------------------------ */
 
 const STORAGE_KEY = 'campuscare.reports.v1'
+const API_URL = '/api/reports'
 
-const loadReports = (): AdminReportRow[] => {
+const loadLocal = (): AdminReportRow[] => {
   if (typeof window === 'undefined') return [...allReports]
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
@@ -28,7 +25,7 @@ const loadReports = (): AdminReportRow[] => {
   return [...allReports]
 }
 
-const saveReports = (next: AdminReportRow[]) => {
+const saveLocal = (next: AdminReportRow[]) => {
   if (typeof window === 'undefined') return
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
@@ -37,7 +34,7 @@ const saveReports = (next: AdminReportRow[]) => {
   }
 }
 
-let reports: AdminReportRow[] = loadReports()
+let reports: AdminReportRow[] = loadLocal()
 const listeners = new Set<() => void>()
 
 const emit = () => listeners.forEach((listener) => listener())
@@ -57,8 +54,24 @@ export function getReport(id: string): AdminReportRow | undefined {
   return reports.find((report) => report.id === id)
 }
 
-/** Push a freshly submitted report into the queue both sides read. */
-export function addReport(report: Omit<AdminReportRow, 'id' | 'date'>): AdminReportRow {
+/** Fetch the shared queue and replace the local cache. */
+export async function refreshReports(): Promise<void> {
+  try {
+    const res = await fetch(API_URL, { cache: 'no-store' })
+    if (!res.ok) throw new Error('bad status')
+    const data = await res.json()
+    if (Array.isArray(data)) {
+      reports = data as AdminReportRow[]
+      saveLocal(reports)
+      emit()
+    }
+  } catch {
+    // keep cached/local data
+  }
+}
+
+/** Push a freshly submitted report into the shared queue. */
+export async function addReport(report: Omit<AdminReportRow, 'id' | 'date'>): Promise<AdminReportRow> {
   const highest = reports.reduce(
     (max, row) => Math.max(max, Number(row.id.split('-').pop()) || 0),
     0,
@@ -74,19 +87,59 @@ export function addReport(report: Omit<AdminReportRow, 'id' | 'date'>): AdminRep
     }),
     time: report.time ?? now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
   }
+
+  // optimistic local update
   reports = [row, ...reports]
-  saveReports(reports)
+  saveLocal(reports)
   emit()
+
+  // persist to shared store
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(row),
+    })
+    if (res.ok) {
+      const saved = (await res.json()) as AdminReportRow
+      if (saved && saved.id) {
+        reports = reports.map((r) => (r.id === row.id ? saved : r))
+        saveLocal(reports)
+        emit()
+        return saved
+      }
+    }
+  } catch {
+    // keep optimistic row
+  }
   return row
 }
 
 export function updateReport(id: string, patch: Partial<AdminReportRow>) {
   reports = reports.map((report) => (report.id === id ? { ...report, ...patch } : report))
-  saveReports(reports)
+  saveLocal(reports)
   emit()
+  // persist
+  fetch(`${API_URL}/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  }).catch(() => {})
 }
 
 /** Used by the maintenance board when a technician starts or finishes a job. */
 export function setReportStatus(id: string, status: ReportStatus) {
   updateReport(id, { status })
+}
+
+// Hydrate from the shared store on load and poll for new reports.
+if (typeof window !== 'undefined') {
+  // initial
+  void refreshReports()
+  // poll every 5s so a tester's report appears in admin without manual refresh
+  window.setInterval(() => { void refreshReports() }, 5000)
+  // refresh when tab regains focus
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void refreshReports()
+  })
 }
