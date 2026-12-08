@@ -7,7 +7,6 @@ import {
   Bell,
   Megaphone,
   BookOpen,
-  User,
   LifeBuoy,
   LogOut,
   FileText,
@@ -40,7 +39,6 @@ const INSTRUCTOR_NAV: NavItem[] = [
   { label: 'Notifications', to: '/notifications', icon: Bell, badge: UNREAD_COUNT },
   { label: 'Announcements', to: '/announcements', icon: Megaphone },
   { label: 'Knowledge Base', to: '/knowledge-base', icon: BookOpen },
-  { label: 'Profile', to: '/profile', icon: User },
   { label: 'Help & Support', to: '/help', icon: LifeBuoy },
 ]
 

@@ -35,10 +35,10 @@ export default function InstructorDashboard() {
       <PageHeader
         title={
           <>
-            Welcome back, Juan Dela Cruz! <span className="align-middle">👋</span>
+            Campus Care <span className="align-middle">👋</span>
           </>
         }
-        subtitle="Here's what's happening with your reports today."
+        subtitle="Report defective equipment and track your submissions."
         variant="instructor"
       />
 

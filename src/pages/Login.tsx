@@ -75,7 +75,7 @@ export default function Login() {
             onClick={() => navigate('/dashboard')}
             className="w-full max-w-md rounded-xl bg-blue-600 py-3.5 text-[14.5px] font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300/60"
           >
-            Sign In
+            Continue
           </button>
         </main>
 
