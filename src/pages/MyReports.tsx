@@ -4,7 +4,8 @@ import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, Inbox } from 'luc
 import { PageHeader } from '../components/PageHeader'
 import { StatusBadge } from '../components/Badges'
 import { EquipmentThumb } from '../components/EquipmentThumb'
-import { reports, type Priority, type ReportStatus } from '../data/mock'
+import { useReports } from '../data/reportStore'
+import type { Priority, ReportStatus } from '../data/mock'
 
 const TABS = ['All', 'Pending', 'In Progress', 'Resolved', 'Cancelled'] as const
 const PAGE_SIZE = 5
@@ -15,8 +16,9 @@ export default function MyReports() {
   const [query, setQuery] = useState('')
   const [priority, setPriority] = useState<Priority | 'All'>('All')
   const [filterOpen, setFilterOpen] = useState(false)
+  const reports = useReports()
   const [page, setPage] = useState(1)
-  const [selectedId, setSelectedId] = useState(reports[0]?.id ?? '')
+  const [selectedId, setSelectedId] = useState('')
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -28,10 +30,10 @@ export default function MyReports() {
         report.id.toLowerCase().includes(q) ||
         report.equipment.toLowerCase().includes(q) ||
         report.location.toLowerCase().includes(q) ||
-        report.building.toLowerCase().includes(q)
+        (report.building ?? '').toLowerCase().includes(q)
       return matchesTab && matchesPriority && matchesQuery
     })
-  }, [tab, query, priority])
+  }, [reports, tab, query, priority])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
@@ -159,10 +161,10 @@ export default function MyReports() {
                   </span>
                 </div>
                 <p className="mt-1 truncate text-[13px] text-slate-500">
-                  {report.room} <span className="text-slate-300">·</span> {report.building}
+                  {report.room || report.location} <span className="text-slate-300">·</span> {report.building || ''}
                 </p>
                 <p className="mt-0.5 text-[12.5px] text-slate-400">
-                  {report.date} <span className="text-slate-300">·</span> {report.time}
+                  {report.date} <span className="text-slate-300">·</span> {report.time ?? ''}
                 </p>
               </div>
 

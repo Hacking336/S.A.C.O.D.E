@@ -94,6 +94,14 @@ export interface AdminReportRow {
   priority: Priority
   status: ReportStatus
   date: string
+  time?: string
+  room?: string
+  building?: string
+  brandModel?: string
+  serialNumber?: string
+  description?: string
+  photos?: string[]
+  role?: string
   assignedTo?: string
   /** Photo attached by the reporter, stored as a data URL so triage can read it. */
   photo?: string

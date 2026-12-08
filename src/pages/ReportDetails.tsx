@@ -4,7 +4,8 @@ import { MonitorOff, XCircle, Pencil } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
 import { PriorityBadge } from '../components/Badges'
 import { EquipmentThumb } from '../components/EquipmentThumb'
-import { reportHistory, reports } from '../data/mock'
+import { reportHistory } from '../data/mock'
+import { getReport } from '../data/reportStore'
 
 function Photo({
   src,
@@ -59,7 +60,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 export default function ReportDetails() {
   const { id } = useParams()
-  const report = reports.find((item) => item.id === id) ?? reports[0]
+  const report = (id ? getReport(id) : undefined) ?? undefined
   const [photoIndex, setPhotoIndex] = useState(0)
 
   if (!report) {
@@ -76,7 +77,7 @@ export default function ReportDetails() {
     )
   }
 
-  const photos = report.photos.length > 0 ? report.photos : [undefined]
+  const photos = (report?.photos && report.photos.length > 0 ? report.photos : report?.photo ? [report.photo] : [undefined])
   const activePhoto = photos[Math.min(photoIndex, photos.length - 1)]
 
   return (
@@ -92,13 +93,13 @@ export default function ReportDetails() {
               <InfoRow label="Report ID" value={<span className="text-blue-600">{report.id}</span>} />
               <InfoRow label="Equipment" value={report.equipment} />
               <InfoRow label="Category" value={report.category} />
-              <InfoRow label="Brand / Model" value={report.brandModel} />
-              <InfoRow label="Serial Number" value={report.serialNumber} />
+              <InfoRow label="Brand / Model" value={report.brandModel || '—'} />
+              <InfoRow label="Serial Number" value={report.serialNumber || '—'} />
               <InfoRow
                 label="Location"
-                value={`${report.room}, ${report.building}`}
+                value={`${report.room || ''}${report.room && report.building ? ', ' : ''}${report.building || ''}`.trim() || report.location}
               />
-              <InfoRow label="Reported By" value={`${report.reportedBy} (${report.role})`} />
+              <InfoRow label="Reported By" value={`${report.reportedBy} (${report.role || 'Instructor'})`} />
               <div className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[190px_1fr] sm:gap-4">
                 <dt className="text-[13px] font-medium text-slate-500">Urgency Level</dt>
                 <dd>
@@ -136,7 +137,7 @@ export default function ReportDetails() {
 
           <section className="card p-6">
             <SectionTitle>Description of Damage</SectionTitle>
-            <p className="text-[14.5px] leading-relaxed text-slate-600">{report.description}</p>
+            <p className="text-[14.5px] leading-relaxed text-slate-600">{report.description || 'No description provided.'}</p>
           </section>
         </div>
 

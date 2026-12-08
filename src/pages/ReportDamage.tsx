@@ -71,11 +71,18 @@ export default function ReportDamage() {
     const report = addReport({
       equipment: form.equipmentName || form.category || 'Unspecified equipment',
       category: form.category || 'Others',
+      brandModel: form.brandModel,
+      serialNumber: form.serialNumber,
+      room: form.room,
+      building: form.building,
       location: [form.room, form.building].filter(Boolean).join(' · ') || 'Location not given',
+      description: form.description,
+      photos: photo ? [photo] : [],
+      photo: photo ?? undefined,
+      role: 'Instructor',
       reportedBy: form.reporterName.trim() || 'Anonymous',
       priority,
       status: 'PENDING',
-      photo: photo ?? undefined,
     })
     setSentId(report.id)
     handleReset()

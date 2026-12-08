@@ -38,14 +38,16 @@ export function addReport(report: Omit<AdminReportRow, 'id' | 'date'>): AdminRep
     (max, row) => Math.max(max, Number(row.id.split('-').pop()) || 0),
     0,
   )
+  const now = new Date()
   const row: AdminReportRow = {
     ...report,
     id: `REP-2025-${String(highest + 1).padStart(4, '0')}`,
-    date: new Date().toLocaleDateString('en-US', {
+    date: now.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
     }),
+    time: report.time ?? now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
   }
   reports = [row, ...reports]
   emit()
