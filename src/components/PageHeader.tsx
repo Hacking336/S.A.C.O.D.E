@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Bell, MessageCircle, ChevronDown, LogOut, RefreshCw, UserRound, Wrench } from 'lucide-react'
-import { adminUser, currentUser, notificationFeed } from '../data/mock'
+import { adminUser, currentUser, notificationFeed, type NotificationItem, type NotificationKind } from '../data/mock'
 import { maintenanceUser } from '../data/maintenanceMock'
 import { useMyWorkOrders } from '../data/maintenanceMock'
 import { UserAvatar } from './Avatar'
@@ -18,7 +18,9 @@ interface PageHeaderProps {
 export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHeaderProps) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const [bellOpen, setBellOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const bellRef = useRef<HTMLDivElement>(null)
   const user =
     variant === 'instructor' ? currentUser : variant === 'admin' ? adminUser : maintenanceUser
 
@@ -26,10 +28,24 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
 
   // Real unread counts only — never a decorative dot.
   const allMyWorkOrders = useMyWorkOrders()
-  const unreadCount =
+
+  const baseNotifications: NotificationItem[] =
     variant === 'staff'
-      ? allMyWorkOrders.filter((o) => o.status === 'PENDING').length
-      : notificationFeed.filter((n) => !n.read).length
+      ? allMyWorkOrders.map((o, i) => ({
+          id: 1000 + i,
+          kind: 'assigned' as NotificationKind,
+          title: `Task assigned: ${o.equipment}`,
+          message: `${o.location} · ${o.priority} priority`,
+          time: o.date,
+          read: o.status !== 'PENDING',
+        }))
+      : notificationFeed
+
+  const [readIds, setReadIds] = useState<Set<number>>(new Set())
+  const notifItems = baseNotifications.map((n) =>
+    readIds.has(n.id) ? { ...n, read: true } : n,
+  )
+  const unreadCount = notifItems.filter((n) => !n.read).length
 
   useEffect(() => {
     if (!open) return
@@ -40,8 +56,14 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
     return () => document.removeEventListener('mousedown', onClick)
   }, [open])
 
-  const bellTarget =
-    variant === 'staff' ? '/maintenance/tasks' : variant === 'admin' ? '/admin/reports' : '/notifications'
+  useEffect(() => {
+    if (!bellOpen) return
+    const onClick = (e: MouseEvent) => {
+      if (bellRef.current && !bellRef.current.contains(e.target as Node)) setBellOpen(false)
+    }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [bellOpen])
 
   return (
     <header className="mb-5 flex flex-wrap items-start justify-between gap-3 sm:mb-6 sm:gap-4">
@@ -67,20 +89,71 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
       <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
         {extra}
 
-        {/* Notification bell — always present, clickable, real count only. */}
-        <button
-          type="button"
-          onClick={() => navigate(bellTarget)}
-          className="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-card transition hover:bg-slate-50"
-          aria-label="Notifications"
-        >
-          <Bell className="h-[18px] w-[18px]" strokeWidth={1.9} />
-          {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-red-500 px-1.5 text-[10.5px] font-bold leading-none text-white ring-2 ring-white">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
+        {/* Notification bell — clickable wedge with real notifications. */}
+        <div className="relative" ref={bellRef}>
+          <button
+            type="button"
+            onClick={() => setBellOpen((v) => !v)}
+            className="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-card transition hover:bg-slate-50"
+            aria-label="Notifications"
+            aria-expanded={bellOpen}
+          >
+            <Bell className="h-[18px] w-[18px]" strokeWidth={1.9} />
+            {unreadCount > 0 && (
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-red-500 px-1.5 text-[10.5px] font-bold leading-none text-white ring-2 ring-white">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </button>
+
+          {bellOpen && (
+            <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-panel">
+              <div className="flex items-center justify-between px-4 py-3">
+                <p className="text-[13.5px] font-semibold text-slate-800">Notifications</p>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setReadIds(new Set(notifItems.map((n) => n.id)))}
+                    className="text-[12px] font-semibold text-blue-600 hover:text-blue-700"
+                  >
+                    Mark all read
+                  </button>
+                )}
+              </div>
+              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 border-t border-slate-100">
+                {notifItems.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-[13px] text-slate-500">
+                    No notifications yet.
+                  </div>
+                ) : (
+                  notifItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setReadIds((prev) => new Set(prev).add(item.id))}
+                      className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-slate-50 ${
+                        item.read ? 'bg-white' : 'bg-blue-50/40'
+                      }`}
+                    >
+                      <span
+                        className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+                          item.read ? 'bg-slate-300' : 'bg-blue-600'
+                        }`}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className={`block text-[13px] ${item.read ? 'font-medium text-slate-700' : 'font-bold text-slate-900'}`}>
+                          {item.title}
+                        </span>
+                        <span className="mt-0.5 block text-[12.5px] text-slate-500">{item.message}</span>
+                        <span className="mt-1 block text-[11.5px] text-slate-400">{item.time}</span>
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
           )}
-        </button>
+        </div>
 
         {!isPublic && (
           <>

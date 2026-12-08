@@ -4,7 +4,6 @@ import {
   FileWarning,
   ClipboardList,
   Monitor,
-  Bell,
   Megaphone,
   BookOpen,
   LifeBuoy,
@@ -19,10 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { BrandMark } from './Seal'
-import { notificationFeed } from '../data/mock'
 import { useOpenWorkOrderCount } from '../data/maintenanceMock'
-
-const UNREAD_COUNT = notificationFeed.filter((item) => !item.read).length
 
 interface NavItem {
   label: string
@@ -36,7 +32,6 @@ const INSTRUCTOR_NAV: NavItem[] = [
   { label: 'Report Damage', to: '/report-damage', icon: FileWarning },
   { label: 'My Reports', to: '/my-reports', icon: ClipboardList },
   { label: 'Equipment', to: '/equipment', icon: Monitor },
-  { label: 'Notifications', to: '/notifications', icon: Bell, badge: UNREAD_COUNT },
   { label: 'Announcements', to: '/announcements', icon: Megaphone },
   { label: 'Knowledge Base', to: '/knowledge-base', icon: BookOpen },
   { label: 'Help & Support', to: '/help', icon: LifeBuoy },
