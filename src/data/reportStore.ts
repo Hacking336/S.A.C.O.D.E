@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { allReports, type AdminReportRow } from './adminMock'
 import type { ReportStatus } from './mock'
 import { addNotification } from './notificationStore'
+import { getToken } from './authStore'
 
 /* ------------------------------------------------------------------
    Campus Care — the one report queue, now shared across browsers via
@@ -58,7 +59,11 @@ export function getReport(id: string): AdminReportRow | undefined {
 /** Fetch the shared queue and replace the local cache. */
 export async function refreshReports(): Promise<void> {
   try {
-    const res = await fetch(API_URL, { cache: 'no-store' })
+    const token = getToken()
+    const res = await fetch(API_URL, {
+      cache: 'no-store',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
     if (!res.ok) throw new Error('bad status')
     const data = await res.json()
     if (Array.isArray(data)) {
@@ -105,7 +110,10 @@ export async function addReport(report: Omit<AdminReportRow, 'id' | 'date'>): Pr
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+      },
       body: JSON.stringify(row),
     })
     if (res.ok) {
@@ -170,7 +178,10 @@ export function updateReport(id: string, patch: Partial<AdminReportRow>) {
   // persist
   fetch(`${API_URL}/${encodeURIComponent(id)}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+    },
     body: JSON.stringify(patch),
   }).catch(() => {})
 }

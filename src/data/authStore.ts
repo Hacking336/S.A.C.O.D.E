@@ -14,6 +14,11 @@ interface StoredUser extends AuthUser {
 const USERS_KEY = 'campuscare.users.v2'
 const AUTH_KEY = 'campuscare.auth.v1'
 
+// Optional Spring Boot backend. When set (e.g. http://localhost:8080), auth
+// is performed against the real database; otherwise the demo (localStorage)
+// mode is used so the static site keeps working without a backend.
+const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, '') || ''
+
 const seedUsers: StoredUser[] = [
   { id: 1, fullName: 'Campus Care Admin', email: 'admin@mabini.edu.ph', role: 'ADMIN', password: 'admin' },
   { id: 2, fullName: 'Rey Manalo', email: 'rey.manalo@mabini.edu.ph', role: 'MAINTENANCE', password: 'staff' },
@@ -35,7 +40,6 @@ const loadUsers = (): StoredUser[] => {
   } catch {
     // ignore
   }
-  // Always ensure the default seed accounts exist (handles stale/partial storage).
   const merged = [...stored]
   for (const seed of seedUsers) {
     if (!merged.some((u) => u.email.toLowerCase() === seed.email.toLowerCase())) {
@@ -95,27 +99,58 @@ export function getUser(): AuthUser | null {
   return state.user
 }
 
+const persistAuth = (token: string | null, user: AuthUser | null) => {
+  state = { token, user }
+  if (typeof window !== 'undefined') {
+    if (token && user) {
+      window.localStorage.setItem(AUTH_KEY, JSON.stringify(state))
+    } else {
+      window.localStorage.removeItem(AUTH_KEY)
+    }
+  }
+  emit()
+}
+
 export async function login(email: string, password: string): Promise<AuthUser> {
+  // Backend mode: real DB auth.
+  if (BACKEND_URL) {
+    const res = await fetch(`${BACKEND_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim(), password: password.trim() }),
+    })
+    if (!res.ok) {
+      let msg = 'Invalid email or password'
+      try {
+        const data = await res.json()
+        if (data?.error) msg = data.error
+      } catch { /* ignore */ }
+      throw new Error(msg)
+    }
+    const data = await res.json()
+    const user: AuthUser = {
+      id: Number(data.user.id),
+      fullName: data.user.fullName,
+      email: data.user.email,
+      role: data.user.role,
+    }
+    persistAuth(data.token, user)
+    return user
+  }
+
+  // Demo mode: localStorage.
   const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
   if (!found || found.password !== password.trim()) {
     throw new Error('Invalid email or password')
   }
   const user: AuthUser = { id: found.id, fullName: found.fullName, email: found.email, role: found.role }
   const token = `demo-${found.id}-${Date.now()}`
-  state = { token, user }
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(AUTH_KEY, JSON.stringify(state))
-  }
-  emit()
+  persistAuth(token, user)
   return user
 }
 
 export function logout() {
-  state = { token: null, user: null }
-  if (typeof window !== 'undefined') {
-    window.localStorage.removeItem(AUTH_KEY)
-  }
-  emit()
+  persistAuth(null, null)
 }
 
 export async function createMaintenanceAccount(input: {
@@ -124,6 +159,41 @@ export async function createMaintenanceAccount(input: {
   password: string
   role?: string
 }): Promise<AuthUser> {
+  // Backend mode: real DB, admin-only endpoint.
+  if (BACKEND_URL) {
+    const token = getToken()
+    const res = await fetch(`${BACKEND_URL}/api/auth/users`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        fullName: input.fullName.trim(),
+        email: input.email.trim(),
+        password: input.password,
+        role: input.role || 'MAINTENANCE',
+      }),
+    })
+    if (!res.ok) {
+      let msg = 'Failed to create account'
+      try {
+        const data = await res.json()
+        if (data?.error) msg = data.error
+      } catch { /* ignore */ }
+      throw new Error(msg)
+    }
+    const data = await res.json()
+    const user: AuthUser = {
+      id: Number(data.user.id),
+      fullName: data.user.fullName,
+      email: data.user.email,
+      role: data.user.role,
+    }
+    return user
+  }
+
+  // Demo mode: localStorage.
   if (users.some((u) => u.email.toLowerCase() === input.email.trim().toLowerCase())) {
     throw new Error('Email already exists')
   }
@@ -145,4 +215,31 @@ export function isAdmin(): boolean {
 
 export function isMaintenance(): boolean {
   return state.user?.role === 'MAINTENANCE' || state.user?.role === 'ADMIN'
+}
+
+// Optional: verify session against backend.
+export async function refreshMe(): Promise<AuthUser | null> {
+  if (!BACKEND_URL) return state.user
+  const token = getToken()
+  if (!token) return null
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!res.ok) {
+      persistAuth(null, null)
+      return null
+    }
+    const data = await res.json()
+    const user: AuthUser = {
+      id: Number(data.user.id),
+      fullName: data.user.fullName,
+      email: data.user.email,
+      role: data.user.role,
+    }
+    persistAuth(token, user)
+    return user
+  } catch {
+    return state.user
+  }
 }
