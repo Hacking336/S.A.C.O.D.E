@@ -22,7 +22,6 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
   const user =
     variant === 'instructor' ? currentUser : variant === 'admin' ? adminUser : maintenanceUser
 
-  // Public (instructor) reporting has no signed-in identity, so no account menu.
   const isPublic = variant === 'instructor'
 
   // Real unread counts only — never a decorative dot.
@@ -68,22 +67,23 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
       <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
         {extra}
 
+        {/* Notification bell — always present, clickable, real count only. */}
+        <button
+          type="button"
+          onClick={() => navigate(bellTarget)}
+          className="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-card transition hover:bg-slate-50"
+          aria-label="Notifications"
+        >
+          <Bell className="h-[18px] w-[18px]" strokeWidth={1.9} />
+          {unreadCount > 0 && (
+            <span className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-red-500 px-1.5 text-[10.5px] font-bold leading-none text-white ring-2 ring-white">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+        </button>
+
         {!isPublic && (
           <>
-            <button
-              type="button"
-              onClick={() => navigate(bellTarget)}
-              className="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-card transition hover:bg-slate-50"
-              aria-label="Notifications"
-            >
-              <Bell className="h-[18px] w-[18px]" strokeWidth={1.9} />
-              {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-red-500 px-1.5 text-[10.5px] font-bold leading-none text-white ring-2 ring-white">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              )}
-            </button>
-
             <button
               type="button"
               className="hidden h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-card transition hover:bg-slate-50 sm:grid"
@@ -128,13 +128,13 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
                     </Link>
                   )}
                   <Link
-                      to="/dashboard"
-                      onClick={() => setOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] text-slate-700 hover:bg-slate-50"
-                    >
-                      <RefreshCw className="h-4 w-4 text-slate-400" />
-                      Switch to Instructor view
-                    </Link>
+                    to="/dashboard"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] text-slate-700 hover:bg-slate-50"
+                  >
+                    <RefreshCw className="h-4 w-4 text-slate-400" />
+                    Switch to Instructor view
+                  </Link>
                   {variant === 'admin' && (
                     <Link
                       to="/maintenance"
