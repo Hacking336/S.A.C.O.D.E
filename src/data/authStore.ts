@@ -11,11 +11,16 @@ interface StoredUser extends AuthUser {
   password: string
 }
 
-const USERS_KEY = 'campuscare.users.v1'
+const USERS_KEY = 'campuscare.users.v2'
 const AUTH_KEY = 'campuscare.auth.v1'
 
 const seedUsers: StoredUser[] = [
   { id: 1, fullName: 'Campus Care Admin', email: 'admin@mabini.edu.ph', role: 'ADMIN', password: 'admin' },
+  { id: 2, fullName: 'Rey Manalo', email: 'rey.manalo@mabini.edu.ph', role: 'MAINTENANCE', password: 'staff' },
+  { id: 3, fullName: 'Ana Reyes', email: 'ana.reyes@mabini.edu.ph', role: 'MAINTENANCE', password: 'staff' },
+  { id: 4, fullName: 'Marco Dela Cruz', email: 'marco.delacruz@mabini.edu.ph', role: 'MAINTENANCE', password: 'staff' },
+  { id: 5, fullName: 'Liza Santos', email: 'liza.santos@mabini.edu.ph', role: 'MAINTENANCE', password: 'staff' },
+  { id: 6, fullName: 'Jun Villanueva', email: 'jun.villanueva@mabini.edu.ph', role: 'MAINTENANCE', password: 'staff' },
 ]
 
 const loadUsers = (): StoredUser[] => {
