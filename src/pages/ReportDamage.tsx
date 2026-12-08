@@ -101,8 +101,7 @@ export default function ReportDamage() {
         <div className="mb-4 flex items-start gap-2.5 rounded-lg bg-green-50 px-3.5 py-3 text-[12.5px] font-medium text-green-800 ring-1 ring-inset ring-green-200">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
           <p>
-            Report {sentId} submitted. The admin&rsquo;s AI triage will read the photo and assign
-            the technician whose specialty fits.
+            Report {sentId} submitted. It now appears in My Reports and the admin queue.
           </p>
         </div>
       )}
