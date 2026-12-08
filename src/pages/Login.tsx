@@ -89,7 +89,7 @@ export default function Login() {
             Administrator sign in
           </Link>
           <Link
-            to="/maintenance"
+            to="/admin/login"
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 px-3 py-1.5 text-[12px] font-semibold text-white/90 transition hover:border-white/60 hover:bg-white/10 hover:text-white"
           >
             <Wrench className="h-3.5 w-3.5" strokeWidth={2.2} />
