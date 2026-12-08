@@ -170,13 +170,4 @@ export interface AdminReportRow {
 /* The live queue (assignments, status changes, submitted reports) lives in
    reportStore.ts; `allReports` is only the seed it starts from. */
 
-export const allReports: AdminReportRow[] = [
-  { id: 'REP-2025-0012', equipment: 'Computer Monitor', category: 'Computer', location: 'ABa 102 · ABa - 1st Floor', reportedBy: 'Juan Dela Cruz', priority: 'High', status: 'PENDING', date: 'May 16, 2025' },
-  { id: 'REP-2025-0011', equipment: 'Projector', category: 'Projector', location: 'ABb 104 · ABb - 1st Floor', reportedBy: 'Maria Santos', priority: 'Medium', status: 'IN PROGRESS', date: 'May 16, 2025', assignedTo: 'Rey Manalo' },
-  { id: 'REP-2025-0010', equipment: 'Printer', category: 'Printer', location: 'ABa 101 · ABa - 1st Floor', reportedBy: 'Juan Dela Cruz', priority: 'High', status: 'PENDING', date: 'May 15, 2025' },
-  { id: 'REP-2025-0009', equipment: 'Electric Fan', category: 'Electric Fan', location: 'CB 304 · CB - 3rd Floor', reportedBy: 'Pedro Reyes', priority: 'Low', status: 'RESOLVED', date: 'May 14, 2025', assignedTo: 'Tessie Bautista' },
-  { id: 'REP-2025-0008', equipment: 'Air Conditioner', category: 'Air Conditioner', location: 'ABd 113 · ABd - 1st Floor', reportedBy: 'Ana Villanueva', priority: 'Critical', status: 'IN PROGRESS', date: 'May 14, 2025', assignedTo: 'Joel Ramos' },
-  { id: 'REP-2025-0007', equipment: 'Desktop Computer', category: 'Computer', location: 'ABc 110 · ABc - 1st Floor', reportedBy: 'Carlo Mendoza', priority: 'Medium', status: 'PENDING', date: 'May 13, 2025' },
-  { id: 'REP-2025-0006', equipment: 'Microphone', category: 'Audio Equipment', location: 'MRI 201 · MRI Building - 2nd Floor', reportedBy: 'Liza Fernandez', priority: 'Low', status: 'RESOLVED', date: 'May 12, 2025', assignedTo: 'Aileen Torres' },
-  { id: 'REP-2025-0005', equipment: 'Chalkboard', category: 'Furniture', location: 'MRI 305 · MRI Building - 3rd Floor', reportedBy: 'Juan Dela Cruz', priority: 'High', status: 'RESOLVED', date: 'May 10, 2025', assignedTo: 'Maricel Dizon' },
-]
+export const allReports: AdminReportRow[] = []
