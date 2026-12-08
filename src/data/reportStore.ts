@@ -10,7 +10,7 @@ import { addNotification } from './notificationStore'
 ------------------------------------------------------------------ */
 
 const STORAGE_KEY = 'campuscare.reports.v1'
-const API_URL = '/api/reports'
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined) || '/api/reports'
 
 const loadLocal = (): AdminReportRow[] => {
   if (typeof window === 'undefined') return [...allReports]

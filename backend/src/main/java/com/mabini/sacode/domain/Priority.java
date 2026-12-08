@@ -1,5 +1,7 @@
 package com.mabini.sacode.domain;
 
+import com.fasterxml.jackson.annotation.JsonValue;
+
 /**
  * Damage severity, ordered from most to least urgent.
  * The higher {@link #getRank()}, the more urgent the report.
@@ -18,6 +20,7 @@ public enum Priority {
         this.rank = rank;
     }
 
+    @JsonValue
     public String getLabel() {
         return label;
     }

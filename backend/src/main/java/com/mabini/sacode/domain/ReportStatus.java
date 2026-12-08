@@ -1,5 +1,7 @@
 package com.mabini.sacode.domain;
 
+import com.fasterxml.jackson.annotation.JsonValue;
+
 public enum ReportStatus {
     PENDING("PENDING"),
     IN_PROGRESS("IN PROGRESS"),
@@ -12,6 +14,7 @@ public enum ReportStatus {
         this.label = label;
     }
 
+    @JsonValue
     public String getLabel() {
         return label;
     }

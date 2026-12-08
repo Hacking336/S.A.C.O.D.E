@@ -161,6 +161,10 @@ public class ReportService {
         Report report = new Report();
         report.setReportCode(reports.nextReportCode(LocalDate.now().getYear()));
         report.setReporterId(resolveReporterId(request.getReporterId()));
+        String reportedByName = (request.getReporterName() == null || request.getReporterName().isBlank())
+                ? null
+                : request.getReporterName().trim();
+        report.setReporterName(reportedByName);
         report.setEquipmentId(request.getEquipmentId());
         report.setEquipmentName(request.getEquipmentName());
         report.setCategory(request.getCategory());
@@ -179,10 +183,15 @@ public class ReportService {
 
         Report saved = reports.save(report);
 
+        if (saved.getReporterName() == null || saved.getReporterName().isBlank()) {
+            saved.setReporterName(reporterName(saved.getReporterId()));
+            reports.save(saved);
+        }
+
         reports.appendHistory(
                 saved.getId(),
                 saved.getReporterId(),
-                "Report submitted by " + reporterName(saved.getReporterId()),
+                "Report submitted by " + (saved.getReporterName() == null ? reporterName(saved.getReporterId()) : saved.getReporterName()),
                 null,
                 ReportStatus.PENDING.getLabel());
 

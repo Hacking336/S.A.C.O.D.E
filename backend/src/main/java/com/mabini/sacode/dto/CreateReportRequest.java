@@ -43,6 +43,9 @@ public class CreateReportRequest {
     /** The mock front end has no auth yet, so this defaults to Juan Dela Cruz. */
     private Long reporterId;
 
+    /** Reporter name or school ID, as typed on the public report form. */
+    private String reporterName;
+
     public String getEquipmentName() {
         return equipmentName;
     }
@@ -137,5 +140,13 @@ public class CreateReportRequest {
 
     public void setReporterId(Long reporterId) {
         this.reporterId = reporterId;
+    }
+
+    public String getReporterName() {
+        return reporterName;
+    }
+
+    public void setReporterName(String reporterName) {
+        this.reporterName = reporterName;
     }
 }
