@@ -102,6 +102,28 @@ export default function AdminDashboard() {
     [reports],
   )
 
+  // Reporter accountability: group reports by reporter name/ID.
+  const reporterStats = useMemo(() => {
+    const map = new Map<string, { name: string; count: number; resolved: number; lastDate: string }>()
+    reports.forEach((r) => {
+      const key = r.reportedBy || 'Unknown'
+      const prev = map.get(key)
+      if (prev) {
+        prev.count += 1
+        if (r.status === 'RESOLVED') prev.resolved += 1
+        if (r.date > prev.lastDate) prev.lastDate = r.date
+      } else {
+        map.set(key, {
+          name: key,
+          count: 1,
+          resolved: r.status === 'RESOLVED' ? 1 : 0,
+          lastDate: r.date,
+        })
+      }
+    })
+    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  }, [reports])
+
   const statCards = useMemo(() => {
     const count = (status: ReportStatus) =>
       reports.filter((report) => report.status === status).length
@@ -236,6 +258,86 @@ export default function AdminDashboard() {
           )}
         </ChartCard>
       </div>
+
+      {/* -------------------------- Reporter accountability ---------------- */}
+      <section className="mt-8">
+        <div className="mb-4 flex items-center gap-2.5">
+          <h2 className="text-[17px] font-bold text-slate-900">Reporter Accountability</h2>
+          <span className="hidden items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide text-slate-600 ring-1 ring-inset ring-slate-200 sm:inline-flex">
+            {reporterStats.length} reporter{reporterStats.length === 1 ? '' : 's'}
+          </span>
+        </div>
+
+        {reporterStats.length === 0 ? (
+          <div className="card grid place-items-center px-6 py-12 text-center">
+            <p className="text-[14px] font-semibold text-slate-700">No reporters yet</p>
+            <p className="mt-1 text-[12.5px] text-slate-500">
+              Reporter stats appear as damage reports are filed.
+            </p>
+          </div>
+        ) : (
+          <div className="card hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[640px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/80">
+                  {['Reporter (name / ID)', 'Reports', 'Resolved', 'Last Report', 'Flag'].map((heading) => (
+                    <th
+                      key={heading}
+                      className="whitespace-nowrap px-5 py-3.5 text-[11.5px] font-semibold uppercase tracking-wider text-slate-500"
+                    >
+                      {heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {reporterStats.map((r) => (
+                  <tr key={r.name} className="border-b border-slate-100 transition last:border-0 hover:bg-slate-50/70">
+                    <td className="whitespace-nowrap px-5 py-3.5 text-[13.5px] font-semibold text-slate-800">
+                      {r.name}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-[13.5px] text-slate-700">{r.count}</td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-[13.5px] text-slate-700">
+                      {r.resolved}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-[13.5px] text-slate-600">{r.lastDate}</td>
+                    <td className="whitespace-nowrap px-5 py-3.5">
+                      {r.count >= 3 ? (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide text-amber-700 ring-1 ring-inset ring-amber-200">
+                          Repeat reporter
+                        </span>
+                      ) : (
+                        <span className="text-[12px] text-slate-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* phone */}
+        {reporterStats.length > 0 && (
+          <div className="space-y-2 md:hidden">
+            {reporterStats.map((r) => (
+              <div key={r.name} className="card p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[13.5px] font-semibold text-slate-800">{r.name}</p>
+                  {r.count >= 3 && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide text-amber-700 ring-1 ring-inset ring-amber-200">
+                      Repeat
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-[12.5px] text-slate-500">
+                  {r.count} report{r.count === 1 ? '' : 's'} · {r.resolved} resolved · last {r.lastDate}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* -------------------------- Recent reports ------------------------ */}
       <section className="mt-8">
