@@ -24,8 +24,10 @@ import type { Priority } from '../data/mock'
  * tier by default, or a local Ollama model when the backend is configured that way.
  * The API key lives on the server, never in this bundle.
  */
-const TRIAGE_ENDPOINT =
-  (import.meta.env.VITE_TRIAGE_API_URL as string | undefined) ?? 'http://localhost:8080/api/triage'
+// Only attempt the server vision model when an endpoint is explicitly configured.
+// Otherwise (the default for the published static site) triage runs the built-in
+// classifier, which never fails on a missing backend.
+const TRIAGE_ENDPOINT = (import.meta.env.VITE_TRIAGE_API_URL as string | undefined)?.trim() || undefined
 
 export interface TriageInput {
   id: string
@@ -281,6 +283,11 @@ async function builtinVerdict(input: TriageInput): Promise<TriageVerdict> {
  * admin is never shown a model decision that never happened.
  */
 export async function triageReport(input: TriageInput): Promise<TriageVerdict> {
+  // No server endpoint configured (the default for the static site): run the
+  // built-in classifier directly so triage always succeeds.
+  if (!TRIAGE_ENDPOINT) {
+    return builtinVerdict(input)
+  }
   try {
     return await triageWithModel(input)
   } catch (error) {

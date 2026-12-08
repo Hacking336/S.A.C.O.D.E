@@ -59,6 +59,7 @@ const triageInput = (report: AdminReportRow) => ({
   category: report.category,
   location: report.location,
   reportedBy: report.reportedBy,
+  description: report.description,
   // Real photo from the instructor's report — this is what the vision model reads.
   photo: report.photo,
 })
@@ -615,15 +616,13 @@ export default function AdminReports() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (!verdict.technician) return
                     applyAssignment(triaging, verdict)
                     setTriaging(null)
                   }}
-                  disabled={!verdict.technician}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-violet-700"
                 >
                   <CheckCircle2 className="h-4 w-4" strokeWidth={2} />
-                  {verdict.technician ? `Assign to ${verdict.technician.name}` : 'No technician to assign'}
+                  {verdict.technician ? `Assign to ${verdict.technician.name}` : 'Apply triage (unassigned)'}
                 </button>
               </div>
             </div>
