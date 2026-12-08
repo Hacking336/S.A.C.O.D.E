@@ -23,26 +23,34 @@ export const campusLocations: CampusLocation[] = [
   { id: 'LOC-01', building: 'Main Building', floor: '1st Floor', room: 'Computer Lab 1', department: 'IT Department', equipmentCount: 45 },
   { id: 'LOC-02', building: 'Main Building', floor: '2nd Floor', room: 'Computer Lab 2', department: 'IT Department', equipmentCount: 38 },
   { id: 'LOC-03', building: 'Main Building', floor: 'Ground Floor', room: 'Admin Office', department: 'Administration', equipmentCount: 22 },
-  { id: 'LOC-04', building: 'Building A', floor: 'Ground Floor', room: "Registrar's Office", department: 'Registrar', equipmentCount: 19 },
-  { id: 'LOC-05', building: 'Building B', floor: 'Ground Floor', room: 'AVR Room', department: 'Academic Affairs', equipmentCount: 27 },
-  { id: 'LOC-06', building: 'Building B', floor: '2nd Floor', room: 'Room 204', department: 'College of Education', equipmentCount: 14 },
-  { id: 'LOC-07', building: 'Building C', floor: '2nd Floor', room: 'Room 305', department: 'College of Nursing', equipmentCount: 21 },
-  { id: 'LOC-08', building: 'Building D', floor: '3rd Floor', room: 'Faculty Room', department: 'College of Computer Studies', equipmentCount: 16 },
+  { id: 'LOC-04', building: 'ABa', floor: '1st Floor', room: 'ABa 101', department: 'Registrar', equipmentCount: 19 },
+  { id: 'LOC-05', building: 'ABb', floor: '1st Floor', room: 'ABb 104', department: 'Academic Affairs', equipmentCount: 27 },
+  { id: 'LOC-06', building: 'ABc', floor: '1st Floor', room: 'ABc 108', department: 'College of Education', equipmentCount: 14 },
+  { id: 'LOC-07', building: 'CB', floor: '3rd Floor', room: 'CB 301', department: 'College of Nursing', equipmentCount: 21 },
+  { id: 'LOC-08', building: 'ABd', floor: '1st Floor', room: 'ABd 113', department: 'College of Computer Studies', equipmentCount: 16 },
   { id: 'LOC-09', building: 'Gymnasium', floor: 'Ground Floor', room: 'Sports Office', department: 'Physical Education', equipmentCount: 33 },
   { id: 'LOC-10', building: 'Library Annex', floor: '2nd Floor', room: 'Multimedia Room', department: 'Library Services', equipmentCount: 25 },
-  ...Array.from({ length: 12 }, (_, i) => ({
+  ...Array.from({ length: 7 }, (_, i) => ({
     id: `LOC-${String(11 + i).padStart(2, '0')}`,
+    building: 'MRI Building',
+    floor: '1st Floor',
+    room: `MRI ${101 + i}`,
+    department: '—',
+    equipmentCount: 0,
+  })),
+  ...Array.from({ length: 12 }, (_, i) => ({
+    id: `LOC-${String(18 + i).padStart(2, '0')}`,
     building: 'MRI Building',
     floor: '2nd Floor',
     room: `MRI ${201 + i}`,
     department: '—',
     equipmentCount: 0,
   })),
-  ...Array.from({ length: 11 }, (_, i) => ({
-    id: `LOC-${String(23 + i).padStart(2, '0')}`,
+  ...Array.from({ length: 17 }, (_, i) => ({
+    id: `LOC-${String(30 + i).padStart(2, '0')}`,
     building: 'MRI Building',
     floor: '3rd Floor',
-    room: `MRI ${302 + i}`,
+    room: `MRI ${301 + i}`,
     department: '—',
     equipmentCount: 0,
   })),
@@ -162,4 +170,13 @@ export interface AdminReportRow {
 /* The live queue (assignments, status changes, submitted reports) lives in
    reportStore.ts; `allReports` is only the seed it starts from. */
 
-export const allReports: AdminReportRow[] = []
+export const allReports: AdminReportRow[] = [
+  { id: 'REP-2025-0012', equipment: 'Computer Monitor', category: 'Computer', location: 'ABa 102 · ABa - 1st Floor', reportedBy: 'Juan Dela Cruz', priority: 'High', status: 'PENDING', date: 'May 16, 2025' },
+  { id: 'REP-2025-0011', equipment: 'Projector', category: 'Projector', location: 'ABb 104 · ABb - 1st Floor', reportedBy: 'Maria Santos', priority: 'Medium', status: 'IN PROGRESS', date: 'May 16, 2025', assignedTo: 'Rey Manalo' },
+  { id: 'REP-2025-0010', equipment: 'Printer', category: 'Printer', location: 'ABa 101 · ABa - 1st Floor', reportedBy: 'Juan Dela Cruz', priority: 'High', status: 'PENDING', date: 'May 15, 2025' },
+  { id: 'REP-2025-0009', equipment: 'Electric Fan', category: 'Electric Fan', location: 'CB 304 · CB - 3rd Floor', reportedBy: 'Pedro Reyes', priority: 'Low', status: 'RESOLVED', date: 'May 14, 2025', assignedTo: 'Tessie Bautista' },
+  { id: 'REP-2025-0008', equipment: 'Air Conditioner', category: 'Air Conditioner', location: 'ABd 113 · ABd - 1st Floor', reportedBy: 'Ana Villanueva', priority: 'Critical', status: 'IN PROGRESS', date: 'May 14, 2025', assignedTo: 'Joel Ramos' },
+  { id: 'REP-2025-0007', equipment: 'Desktop Computer', category: 'Computer', location: 'ABc 110 · ABc - 1st Floor', reportedBy: 'Carlo Mendoza', priority: 'Medium', status: 'PENDING', date: 'May 13, 2025' },
+  { id: 'REP-2025-0006', equipment: 'Microphone', category: 'Audio Equipment', location: 'MRI 201 · MRI Building - 2nd Floor', reportedBy: 'Liza Fernandez', priority: 'Low', status: 'RESOLVED', date: 'May 12, 2025', assignedTo: 'Aileen Torres' },
+  { id: 'REP-2025-0005', equipment: 'Chalkboard', category: 'Furniture', location: 'MRI 305 · MRI Building - 3rd Floor', reportedBy: 'Juan Dela Cruz', priority: 'High', status: 'RESOLVED', date: 'May 10, 2025', assignedTo: 'Maricel Dizon' },
+]

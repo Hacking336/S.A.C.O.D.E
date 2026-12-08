@@ -145,8 +145,11 @@ public class TriageService {
 
         Map<String, Object> generationConfig = new LinkedHashMap<>();
         generationConfig.put("temperature", 0);
-        // The answer is six short fields; capping output keeps thinking/output tokens low.
-        generationConfig.put("maxOutputTokens", 220);
+        // Gemini 3.x counts its internal thinking against maxOutputTokens, so a
+        // tight cap (220) is spent thinking and the candidate comes back empty
+        // with finishReason MAX_TOKENS. Keep low thinking and room for both.
+        generationConfig.put("maxOutputTokens", 1200);
+        generationConfig.put("thinkingConfig", Map.of("thinkingLevel", "low"));
         generationConfig.put("responseMimeType", "application/json");
         generationConfig.put("responseSchema", answerSchema());
 

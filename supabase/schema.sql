@@ -225,35 +225,35 @@ insert into public.users (full_name, email, role) values
   ('Admin User',     'admin@mabini.edu.ph',         'ADMIN');
 
 insert into public.equipment (equipment_code, name, category, brand_model, serial_number, building, room, status) values
-  ('EQP-0001', 'Computer Monitor',   'Computer',         'Acer / V196HQL',      'MMT0AA001234', 'Building A - 2nd Floor',  'Computer Lab 1', 'Damaged'),
-  ('EQP-0002', 'Projector',          'Projector',        'Epson / EB-X500',     'X500CN2211',   'Building B - Ground Floor','AVR Room',       'Under Repair'),
-  ('EQP-0003', 'Printer',            'Printer',          'Canon / LBP226dw',    'CNLBP001098',  'Building A - Ground Floor','Admin Office',   'Damaged'),
-  ('EQP-0004', 'Electric Fan',       'Electric Fan',     'Hanabishi / HFF12CR', 'HFF12CR0451',  'Building C - 2nd Floor',   'Room 304',       'Working'),
-  ('EQP-0005', 'Air Conditioner',    'Air Conditioner',  'Carrier / CSR-L10',   'CSR-L10-8892', 'Building D - 3rd Floor',   'Faculty Room',   'Under Repair'),
-  ('EQP-0006', 'Desktop Computer',   'Computer',         'Dell / OptiPlex 3080','DOP3080-7731', 'Building A - 3rd Floor',   'Computer Lab 2', 'Working');
+  ('EQP-0001', 'Computer Monitor',   'Computer',         'Acer / V196HQL',      'MMT0AA001234', 'ABa - 1st Floor',  'ABa 102', 'Damaged'),
+  ('EQP-0002', 'Projector',          'Projector',        'Epson / EB-X500',     'X500CN2211',   'ABb - 1st Floor',  'ABb 104', 'Under Repair'),
+  ('EQP-0003', 'Printer',            'Printer',          'Canon / LBP226dw',    'CNLBP001098',  'ABa - 1st Floor',  'ABa 101', 'Damaged'),
+  ('EQP-0004', 'Electric Fan',       'Electric Fan',     'Hanabishi / HFF12CR', 'HFF12CR0451',  'CB - 3rd Floor',   'CB 304',  'Working'),
+  ('EQP-0005', 'Air Conditioner',    'Air Conditioner',  'Carrier / CSR-L10',   'CSR-L10-8892', 'ABd - 1st Floor',  'ABd 113', 'Under Repair'),
+  ('EQP-0006', 'Desktop Computer',   'Computer',         'Dell / OptiPlex 3080','DOP3080-7731', 'ABc - 1st Floor',  'ABc 110', 'Working');
 
 insert into public.reports
   (report_code, reporter_id, equipment_id, equipment_name, category, brand_model, serial_number,
    building, room, damage_type, priority, status, description, reported_at)
 values
   ('REP-2025-0012', 1, 1, 'Computer Monitor', 'Computer', 'Acer / V196HQL', 'MMT0AA001234',
-   'Building A - 2nd Floor', 'Computer Lab 1', 'Broken or cracked part', 'High', 'PENDING',
+   'ABa - 1st Floor', 'ABa 102', 'Broken or cracked part', 'High', 'PENDING',
    'The monitor screen is not working. It has a broken and no display.', '2025-05-16 09:15:00+08'),
 
   ('REP-2025-0011', 1, 2, 'Projector', 'Projector', 'Epson / EB-X500', 'X500CN2211',
-   'Building B - Ground Floor', 'AVR Room', 'Intermittent / Flickering', 'Medium', 'IN PROGRESS',
+   'ABb - 1st Floor', 'ABb 104', 'Intermittent / Flickering', 'Medium', 'IN PROGRESS',
    'Projector powers on but the lamp flickers and the image loses colour after a few minutes.', '2025-05-15 14:30:00+08'),
 
   ('REP-2025-0010', 1, 3, 'Printer', 'Printer', 'Canon / LBP226dw', 'CNLBP001098',
-   'Building A - Ground Floor', 'Admin Office', 'Not working / No power', 'Low', 'PENDING',
+   'ABa - 1st Floor', 'ABa 101', 'Not working / No power', 'Low', 'PENDING',
    'Printer keeps jamming on the second tray whenever multiple pages are queued.', '2025-05-15 10:05:00+08'),
 
   ('REP-2025-0009', 1, 4, 'Electric Fan', 'Electric Fan', 'Hanabishi / HFF12CR', 'HFF12CR0451',
-   'Building C - 2nd Floor', 'Room 304', 'Intermittent / Flickering', 'Medium', 'RESOLVED',
+   'CB - 3rd Floor', 'CB 304', 'Intermittent / Flickering', 'Medium', 'RESOLVED',
    'Fan motor makes a loud grinding noise and the oscillation stopped working.', '2025-05-14 11:45:00+08'),
 
   ('REP-2025-0008', 1, 5, 'Air Conditioner', 'Air Conditioner', 'Carrier / CSR-L10', 'CSR-L10-8892',
-   'Building D - 3rd Floor', 'Faculty Room', 'Not working / No power', 'Critical', 'IN PROGRESS',
+   'ABd - 1st Floor', 'ABd 113', 'Not working / No power', 'Critical', 'IN PROGRESS',
    'Unit is leaking water onto the ceiling panels and the compressor will not start.', '2025-05-14 08:20:00+08');
 
 insert into public.report_history (report_id, actor_id, action, previous_status, new_status, created_at) values

@@ -12,3 +12,4 @@ vite.local.config.ts
 backend/target
 .idea
 .vscode
+/freebuff-sites-build/

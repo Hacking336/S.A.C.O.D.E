@@ -13,7 +13,7 @@ const CATEGORIES: (KBCategory | 'All')[] = [
 export default function KnowledgeBase() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<KBCategory | 'All'>('All')
-  const [openId, setOpenId] = useState<number | null>(kbArticles[0].id)
+  const [openId, setOpenId] = useState<number | null>(kbArticles[0]?.id ?? null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

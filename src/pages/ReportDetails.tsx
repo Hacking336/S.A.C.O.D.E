@@ -61,6 +61,21 @@ export default function ReportDetails() {
   const { id } = useParams()
   const report = reports.find((item) => item.id === id) ?? reports[0]
   const [photoIndex, setPhotoIndex] = useState(0)
+
+  if (!report) {
+    return (
+      <>
+        <PageHeader title="Report Details" backTo="/my-reports" variant="instructor" />
+        <div className="card grid place-items-center px-6 py-20 text-center">
+          <p className="text-[15px] font-semibold text-slate-700">Report not found</p>
+          <p className="mt-1 text-[13px] text-slate-500">
+            It may have been removed or you followed an old link.
+          </p>
+        </div>
+      </>
+    )
+  }
+
   const photos = report.photos.length > 0 ? report.photos : [undefined]
   const activePhoto = photos[Math.min(photoIndex, photos.length - 1)]
 

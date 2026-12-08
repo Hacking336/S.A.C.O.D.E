@@ -186,7 +186,12 @@ export default function ReportDamage() {
               id="building"
               className="field-input appearance-none"
               value={form.building}
-              onChange={update('building')}
+              onChange={(e) => {
+                const building = e.target.value
+                // Options are one room each ("ABa 1st floor room 101"); prefill the room number.
+                const room = building.match(/(\d+)$/)?.[1] ?? ''
+                setForm((prev) => ({ ...prev, building, room }))
+              }}
             >
               <option value="">Select building / area</option>
               {buildingOptions.map((option) => (

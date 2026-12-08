@@ -5,7 +5,7 @@ import { PageHeader } from '../components/PageHeader'
 const CONTACTS = [
   { icon: Mail, label: 'Email', value: 'support@sacode.edu', hint: 'Replies within one working day' },
   { icon: Phone, label: 'Phone', value: '123-456-7890', hint: 'Mon–Fri, 8:00 AM – 5:00 PM' },
-  { icon: MapPin, label: 'Office', value: 'IT Dept Room 204', hint: 'Building A, 2nd Floor' },
+  { icon: MapPin, label: 'Office', value: 'IT Dept Room 204', hint: 'ABa, 1st Floor' },
 ]
 
 const TOPICS = ['Report issue', 'Account access', 'Technical problem', 'Other']

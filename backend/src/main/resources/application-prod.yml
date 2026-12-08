@@ -1,0 +1,16 @@
+# Online profile - the Supabase project. Used by `start.bat online` and by any
+# host that runs this API against the published database.
+#
+# Values come from backend/.env (git-ignored) or from the host's environment:
+#
+#   SUPABASE_DB_URL   session pooler, IPv4-safe:
+#                     jdbc:postgresql://aws-0-<REGION>.pooler.supabase.com:5432/postgres
+#                     (direct db.<REF>.supabase.co is IPv6-only on many hosts)
+#   SUPABASE_DB_USER  postgres.<REF>      for the pooler
+#                     postgres             for a direct connection
+#   SUPABASE_DB_PASSWORD  Settings -> Database -> Reset database password
+spring:
+  datasource:
+    url: ${SUPABASE_DB_URL}
+    username: ${SUPABASE_DB_USER:postgres}
+    password: ${SUPABASE_DB_PASSWORD:}

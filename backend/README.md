@@ -11,7 +11,25 @@ over plain JDBC (`JdbcTemplate`), so the SQL stays explicit.
 
 ## Configuration
 
-Set these environment variables (see `.env.example`):
+Two profiles, chosen by `SPRING_PROFILES_ACTIVE`:
+
+| Profile | Database | Credentials |
+| --- | --- | --- |
+| `dev` (**default**) | PostgreSQL on this machine, database `sacode` | none, see below |
+| `prod` | Supabase | the `SUPABASE_*` variables in `.env.example` |
+
+`start.bat` picks the profile for you (`start.bat` = `dev`, `start.bat online` =
+`prod`). Details are in `application-dev.yml` and `application-prod.yml`.
+
+For the local database, override these only if your setup differs:
+
+| Variable | Default |
+| --- | --- |
+| `LOCAL_DB_URL` | `jdbc:postgresql://localhost:5432/sacode` |
+| `LOCAL_DB_USER` | `postgres` |
+| `LOCAL_DB_PASSWORD` | `postgres` |
+
+For the online profile, set these environment variables (see `.env.example`):
 
 | Variable | Purpose |
 | --- | --- |

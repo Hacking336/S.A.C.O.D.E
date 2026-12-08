@@ -1,0 +1,9 @@
+# Local demo profile (default) - a PostgreSQL server on this machine.
+# Nothing here is secret: no Supabase password is needed to run locally.
+#
+# start.bat creates the database and loads supabase/schema.sql the first time.
+spring:
+  datasource:
+    url: ${LOCAL_DB_URL:jdbc:postgresql://localhost:5432/sacode}
+    username: ${LOCAL_DB_USER:postgres}
+    password: ${LOCAL_DB_PASSWORD:postgres}

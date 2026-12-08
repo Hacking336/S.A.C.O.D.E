@@ -16,7 +16,7 @@ export default function MyReports() {
   const [priority, setPriority] = useState<Priority | 'All'>('All')
   const [filterOpen, setFilterOpen] = useState(false)
   const [page, setPage] = useState(1)
-  const [selectedId, setSelectedId] = useState(reports[0].id)
+  const [selectedId, setSelectedId] = useState(reports[0]?.id ?? '')
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

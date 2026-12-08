@@ -40,6 +40,27 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
+### One click (Windows)
+
+```
+start.bat           local demo  -> API on the PostgreSQL on this machine
+start.bat online    API against the Supabase project in backend\.env
+```
+
+`start.bat` installs the front-end dependencies the first time, creates the
+local `sacode` database and loads `supabase/schema.sql` into it, starts the API
+on `http://localhost:8080` (profile `dev`) and the front end on
+`http://localhost:3000`. If JDK 17+/Maven are not installed it skips the API and
+still runs the front end, whose screens use the mock data in `src/data/mock.ts`.
+No Supabase password is needed locally.
+
+Optional, when your local `postgres` user has a password other than `postgres`:
+
+```
+set LOCAL_DB_PASSWORD=your-local-password
+set LOCAL_DB_NAME=sacode
+```
+
 The Sign-In button bypasses authentication and routes straight to the
 Instructor Dashboard. Use the profile chip in the top bar to switch between the
 Instructor and Admin views.
