@@ -157,8 +157,9 @@ export default function AdminLogin() {
           </Link>
         </main>
 
-        <footer className="text-center text-[12px] text-white/80">
-          Default admin: admin@mabini.edu.ph / admin
+        <footer className="space-y-0.5 text-center text-[12px] text-white/80">
+          <p>Default admin: admin@mabini.edu.ph / admin</p>
+          <p>Default staff: rey.manalo@mabini.edu.ph / staff</p>
         </footer>
       </div>
     </div>

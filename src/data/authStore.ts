@@ -160,9 +160,13 @@ export async function login(email: string, password: string): Promise<AuthUser> 
 
   // Demo mode: localStorage.
   const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
-  if (!found || found.password !== password.trim()) {
+  if (!found) {
     logSignInFailed(email)
-    throw new Error('Invalid email or password')
+    throw new Error('No account uses this email. Check the address (for example rey.manalo@mabini.edu.ph).')
+  }
+  if (found.password !== password.trim()) {
+    logSignInFailed(email)
+    throw new Error('Wrong password for this email. The default staff password is "staff".')
   }
   const user: AuthUser = { id: found.id, fullName: found.fullName, email: found.email, role: found.role }
   const token = `demo-${found.id}-${Date.now()}`
