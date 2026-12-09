@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { Calendar, Megaphone, Pencil, Pin, Plus, Trash2, UserRound } from 'lucide-react'
 import { PageHeader } from '../../components/PageHeader'
 import { Modal } from '../../components/Modal'
+import { type AnnouncementCategory } from '../../data/mock'
 import {
-  announcementFeed,
-  type AnnouncementCategory,
-  type AnnouncementPost,
-} from '../../data/mock'
+  useAnnouncements,
+  addAnnouncement,
+  updateAnnouncement,
+  deleteAnnouncement,
+} from '../../data/announcementStore'
 
 const CATEGORIES: AnnouncementCategory[] = ['Maintenance', 'Guidelines', 'System', 'General']
 
@@ -27,33 +29,32 @@ interface Draft {
 const EMPTY_DRAFT: Draft = { title: '', category: 'General', body: '' }
 
 export default function AdminAnnouncements() {
-  const [rows, setRows] = useState<AnnouncementPost[]>(announcementFeed)
+  const rows = useAnnouncements()
   const [draft, setDraft] = useState<Draft | null>(null)
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     if (!draft) return
 
+    const now = new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
     if (draft.id) {
-      setRows((prev) =>
-        prev.map((post) =>
-          post.id === draft.id
-            ? { ...post, title: draft.title, category: draft.category, body: draft.body }
-            : post,
-        ),
-      )
+      updateAnnouncement(draft.id, {
+        title: draft.title,
+        category: draft.category,
+        body: draft.body,
+      })
     } else {
-      setRows((prev) => [
-        {
-          id: Math.max(0, ...prev.map((post) => post.id)) + 1,
-          title: draft.title,
-          category: draft.category,
-          body: draft.body,
-          date: 'May 16, 2025',
-          author: 'Admin User',
-        },
-        ...prev,
-      ])
+      void addAnnouncement({
+        title: draft.title,
+        category: draft.category,
+        body: draft.body,
+        date: now,
+        author: 'Admin User',
+      })
     }
 
     setDraft(null)
@@ -135,7 +136,7 @@ export default function AdminAnnouncements() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setRows((prev) => prev.filter((item) => item.id !== post.id))}
+                      onClick={() => deleteAnnouncement(post.id)}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-red-600 transition hover:border-red-400 hover:bg-red-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />

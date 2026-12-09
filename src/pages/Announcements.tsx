@@ -1,6 +1,7 @@
 import { Calendar, Megaphone, Pin, UserRound } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
-import { announcementFeed, type AnnouncementCategory } from '../data/mock'
+import { type AnnouncementCategory } from '../data/mock'
+import { useAnnouncements } from '../data/announcementStore'
 
 const CATEGORY_STYLES: Record<AnnouncementCategory, { chip: string; tile: string }> = {
   Maintenance: { chip: 'bg-amber-100 text-amber-700 ring-amber-200', tile: 'bg-amber-100 text-amber-600' },
@@ -10,6 +11,7 @@ const CATEGORY_STYLES: Record<AnnouncementCategory, { chip: string; tile: string
 }
 
 export default function Announcements() {
+  const announcementFeed = useAnnouncements()
   return (
     <>
       <PageHeader

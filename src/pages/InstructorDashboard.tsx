@@ -14,8 +14,9 @@ import {
 import { PageHeader } from '../components/PageHeader'
 import { StatCard, type Tone } from '../components/StatCard'
 import { StatusBadge, PriorityBadge } from '../components/Badges'
-import { announcements, quickActions } from '../data/mock'
+import { quickActions } from '../data/mock'
 import { useReports } from '../data/reportStore'
+import { useAnnouncements } from '../data/announcementStore'
 
 const ACTION_ICONS: Record<string, LucideIcon> = {
   plus: PlusCircle,
@@ -26,6 +27,7 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
 
 export default function InstructorDashboard() {
   const reports = useReports()
+  const announcements = useAnnouncements()
   const recent = reports.slice(0, 5)
   const total = reports.length
   const pending = reports.filter((r) => r.status === 'PENDING').length
@@ -239,7 +241,7 @@ export default function InstructorDashboard() {
                 <div className="min-w-0 flex-1">
                   <h3 className="text-[14.5px] font-semibold text-slate-900">{item.title}</h3>
                   <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
-                    {item.description}
+                    {item.body}
                   </p>
                 </div>
                 <span className="shrink-0 whitespace-nowrap text-[12.5px] text-slate-400">
