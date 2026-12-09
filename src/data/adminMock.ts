@@ -147,9 +147,12 @@ export type AuditActionType =
 export interface AuditEntry {
   id: string
   timestamp: string
+  /** Sort key (epoch ms). Newer entries show first. */
+  at?: number
   user: string
   actionType: AuditActionType
   action: string
+  /** Device that made the change (a browser cannot see its own public IP). */
   ip: string
 }
 
@@ -163,6 +166,8 @@ export interface AdminReportRow {
   category: string
   location: string
   reportedBy: string
+  /** ID number typed by the reporter, checked against the demo roster. */
+  reporterId?: string
   priority: Priority
   status: ReportStatus
   date: string

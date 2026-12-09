@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { CheckCircle2, CloudUpload, RotateCcw, Send } from 'lucide-react'
+import { CheckCircle2, CloudUpload, RotateCcw, Send, AlertTriangle, UserCheck } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
 import { addReport } from '../data/reportStore'
 import {
   buildingOptions,
   categoryOptions,
   damageTypeOptions,
+  demoReporterId,
   equipmentOptions,
+  findReporter,
   roomOptions,
 } from '../data/mock'
 
@@ -28,6 +30,7 @@ const SELECTED_RING: Record<PriorityChoice, string> = {
 
 const EMPTY_FORM = {
   reporterName: '',
+  reporterId: '',
   equipmentName: '',
   category: '',
   brandModel: '',
@@ -55,6 +58,15 @@ export default function ReportDamage() {
   const [photo, setPhoto] = useState<string | null>(null)
   const [sentId, setSentId] = useState<string | null>(null)
 
+  // The typed ID must match the demo roster. An unknown ID shows a warning.
+  const matchedReporter = findReporter(form.reporterId)
+  const idUnknown = form.reporterId.trim().length > 0 && !matchedReporter
+
+  const useDemoId = () => {
+    const demo = findReporter(demoReporterId)
+    setForm((prev) => ({ ...prev, reporterId: demoReporterId, reporterName: demo?.name ?? prev.reporterName }))
+  }
+
   const update = (key: keyof typeof EMPTY_FORM) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }))
 
@@ -67,6 +79,8 @@ export default function ReportDamage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Do not submit an ID number that is not in the school records.
+    if (!matchedReporter) return
     // Submit to the shared queue both sides read, photo included.
     const report = await addReport({
       equipment: form.equipmentName || form.category || 'Unspecified equipment',
@@ -80,7 +94,8 @@ export default function ReportDamage() {
       photos: photo ? [photo] : [],
       photo: photo ?? undefined,
       role: 'Instructor',
-      reportedBy: form.reporterName.trim() || 'Anonymous',
+      reportedBy: matchedReporter.name,
+      reporterId: matchedReporter.id,
       priority,
       status: 'PENDING',
     })
@@ -110,23 +125,66 @@ export default function ReportDamage() {
         {/* ----------------------------- Reporter ----------------------------- */}
         <SectionTitle>Reporter Information</SectionTitle>
 
-        <div className="max-w-xl">
-          <label className="field-label" htmlFor="reporterName">
-            Name or ID Number <span className="text-red-500">*</span>
-          </label>
-          <input
-            id="reporterName"
-            type="text"
-            placeholder="e.g. Juan Dela Cruz / 2021-00123"
-            className="field-input"
-            value={form.reporterName}
-            onChange={update('reporterName')}
-            required
-          />
-          <p className="mt-1.5 text-[11.5px] text-slate-400">
-            No account needed — just enter your name or school ID number so we
-            can follow up on this report.
-          </p>
+        <div className="grid max-w-2xl grid-cols-1 gap-5 md:grid-cols-2">
+          <div>
+            <label className="field-label" htmlFor="reporterId">
+              ID Number <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="reporterId"
+              type="text"
+              placeholder={`e.g. ${demoReporterId}`}
+              className={`field-input ${idUnknown ? 'border-red-400 ring-2 ring-red-100' : ''}`}
+              value={form.reporterId}
+              onChange={update('reporterId')}
+              aria-invalid={idUnknown}
+              aria-describedby="reporterIdHelp"
+              required
+            />
+            <div id="reporterIdHelp" aria-live="polite">
+              {idUnknown ? (
+                <p className="mt-1.5 flex items-start gap-1.5 text-[11.5px] font-medium text-red-600">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                  ID number not found in the school records. Check the number, or
+                  enter the demo ID below.
+                </p>
+              ) : matchedReporter ? (
+                <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px] font-medium text-green-700">
+                  <UserCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                  Found: {matchedReporter.name} · {matchedReporter.role}
+                </p>
+              ) : (
+                <p className="mt-1.5 text-[11.5px] text-slate-400">
+                  Enter the ID number printed on your school ID.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={useDemoId}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-dashed border-slate-300 px-2.5 py-1 text-[11.5px] font-semibold text-slate-600 transition hover:border-blue-400 hover:text-blue-700"
+              >
+                Use demo ID: {demoReporterId}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="field-label" htmlFor="reporterName">
+              Full Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="reporterName"
+              type="text"
+              placeholder="e.g. Juan Dela Cruz"
+              className="field-input"
+              value={form.reporterName}
+              onChange={update('reporterName')}
+              required
+            />
+            <p className="mt-1.5 text-[11.5px] text-slate-400">
+              No account needed. The name and ID let us follow up on this report.
+            </p>
+          </div>
         </div>
 
         <div className="my-7 h-px bg-slate-200" />
@@ -218,9 +276,8 @@ export default function ReportDamage() {
               value={form.building}
               onChange={(e) => {
                 const building = e.target.value
-                // Options are one room each ("ABa 1st floor room 101"); prefill the room number.
-                const room = building.match(/(\d+)$/)?.[1] ?? ''
-                setForm((prev) => ({ ...prev, building, room }))
+                // Location is chosen by building + floor; room/office is entered separately.
+                setForm((prev) => ({ ...prev, building, room: '' }))
               }}
             >
               <option value="">Select building / area</option>

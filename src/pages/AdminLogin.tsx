@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { Seal } from '../components/Seal'
 import { login } from '../data/authStore'
 
@@ -13,9 +13,14 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  // Guard so a fast second click cannot run the login again.
+  const busy = useRef(false)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (busy.current) return
+    busy.current = true
     setError('')
     setLoading(true)
     try {
@@ -26,6 +31,7 @@ export default function AdminLogin() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
+      busy.current = false
       setLoading(false)
     }
   }
@@ -94,14 +100,36 @@ export default function AdminLogin() {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wide text-white/80">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/20 bg-white/90 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-400"
-                required
-              />
+              <label
+                htmlFor="adminPassword"
+                className="block text-[11px] font-bold uppercase tracking-wide text-white/80"
+              >
+                Password
+              </label>
+              <div className="relative mt-1">
+                <input
+                  id="adminPassword"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-lg border border-white/20 bg-white/90 py-2 pl-3 pr-11 text-sm text-slate-900 outline-none focus:border-blue-400"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-500 transition hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" strokeWidth={2.2} />
+                  ) : (
+                    <Eye className="h-4 w-4" strokeWidth={2.2} />
+                  )}
+                </button>
+              </div>
             </div>
             {error && <p className="text-sm text-red-200">{error}</p>}
             <button

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Activity, Filter } from 'lucide-react'
 import { PageHeader } from '../../components/PageHeader'
-import { auditEntries, type AuditActionType } from '../../data/adminMock'
+import { type AuditActionType } from '../../data/adminMock'
+import { useAuditEntries } from '../../data/auditStore'
 
 const ACTION_STYLES: Record<AuditActionType, string> = {
   'Status Change': 'bg-violet-100 text-violet-700 ring-violet-200',
@@ -23,10 +24,11 @@ const ACTION_TYPES: (AuditActionType | 'All')[] = [
 export default function AdminAuditLogs() {
   const [actionType, setActionType] = useState<AuditActionType | 'All'>('All')
   const [user, setUser] = useState('All')
+  const auditEntries = useAuditEntries()
 
   const users = useMemo(
     () => ['All', ...Array.from(new Set(auditEntries.map((entry) => entry.user)))],
-    [],
+    [auditEntries],
   )
 
   const filtered = useMemo(
@@ -36,7 +38,7 @@ export default function AdminAuditLogs() {
         const matchesUser = user === 'All' || entry.user === user
         return matchesType && matchesUser
       }),
-    [actionType, user],
+    [auditEntries, actionType, user],
   )
 
   return (
@@ -113,9 +115,13 @@ export default function AdminAuditLogs() {
 
         {filtered.length === 0 && (
           <div className="card px-4 py-10 text-center">
-            <p className="text-[14px] font-semibold text-slate-700">No log entries match</p>
+            <p className="text-[14px] font-semibold text-slate-700">
+              {auditEntries.length === 0 ? 'No activity logged yet' : 'No log entries match'}
+            </p>
             <p className="mt-1 text-[12.5px] text-slate-500">
-              Reset the filters to see the full activity trail.
+              {auditEntries.length === 0
+                ? 'Sign in, submit a report or change a status to start the trail.'
+                : 'Reset the filters to see the full activity trail.'}
             </p>
           </div>
         )}
@@ -139,7 +145,7 @@ export default function AdminAuditLogs() {
                   Action Performed
                 </th>
                 <th className="px-5 py-3.5 text-right text-[11.5px] font-semibold uppercase tracking-wider text-slate-500">
-                  IP Address
+                  Device
                 </th>
               </tr>
             </thead>
@@ -181,9 +187,13 @@ export default function AdminAuditLogs() {
 
         {filtered.length === 0 && (
           <div className="px-6 py-16 text-center">
-            <p className="text-[15px] font-semibold text-slate-700">No log entries match</p>
+            <p className="text-[15px] font-semibold text-slate-700">
+              {auditEntries.length === 0 ? 'No activity logged yet' : 'No log entries match'}
+            </p>
             <p className="mt-1 text-[13px] text-slate-500">
-              Reset the filters to see the full activity trail.
+              {auditEntries.length === 0
+                ? 'Sign in, submit a report or change a status to start the trail.'
+                : 'Reset the filters to see the full activity trail.'}
             </p>
           </div>
         )}

@@ -336,6 +336,34 @@ export const adminProfile = {
   memberSince: 'August 2021',
 }
 
+/* ---------------------- Registered reporters --------------------- */
+
+export interface RegisteredReporter {
+  id: string
+  name: string
+  role: string
+}
+
+/** Demo roster. The report form checks the typed ID against this list. */
+export const reporterDirectory: RegisteredReporter[] = [
+  { id: 'EMP-2019-042', name: 'Juan Dela Cruz', role: 'Instructor' },
+  { id: 'EMP-2020-118', name: 'Maria Santos', role: 'Instructor' },
+  { id: 'ADM-2021-001', name: 'Admin User', role: 'System Administrator' },
+  { id: '2021-00123', name: 'Pedro Reyes', role: 'Student' },
+  { id: '2022-00456', name: 'Ana Lopez', role: 'Student' },
+  { id: '2023-00789', name: 'Mark Villanueva', role: 'Student' },
+]
+
+/** The demo ID shown as a hint in the report form. */
+export const demoReporterId = 'EMP-2019-042'
+
+/** Find a registered person by ID number. Case-insensitive, trims spaces. */
+export function findReporter(id: string): RegisteredReporter | undefined {
+  const key = id.trim().toUpperCase()
+  if (!key) return undefined
+  return reporterDirectory.find((person) => person.id.toUpperCase() === key)
+}
+
 /* -------------------------- Equipment catalog ---------------------- */
 
 export type EquipmentStatus = 'Working' | 'Needs Repair' | 'Under Maintenance'
@@ -361,33 +389,28 @@ const numberRange = (start: number, end: number) =>
 /** Each building floor and the rooms it holds. */
 const buildingFloors: { building: string; floor: string; rooms: [number, number] }[] = [
   { building: 'ABa', floor: '1st Floor', rooms: [101, 103] },
-  { building: 'ABb', floor: '1st Floor', rooms: [104, 107] },
-  { building: 'ABc', floor: '1st Floor', rooms: [108, 112] },
-  { building: 'ABd', floor: '1st Floor', rooms: [113, 122] },
+  { building: 'ABb', floor: 'Ground Floor', rooms: [104, 107] },
+  { building: 'ABc', floor: 'Ground Floor', rooms: [108, 112] },
+  { building: 'ABd', floor: 'Ground Floor', rooms: [113, 122] },
   { building: 'CB', floor: '1st Floor', rooms: [101, 105] },
   { building: 'CB', floor: '2nd Floor', rooms: [201, 205] },
   { building: 'CB', floor: '3rd Floor', rooms: [301, 305] },
   { building: 'CB', floor: '4th Floor', rooms: [401, 405] },
   { building: 'MRI Building', floor: '1st Floor', rooms: [101, 107] },
   { building: 'MRI Building', floor: '2nd Floor', rooms: [201, 212] },
-  { building: 'MRI Building', floor: '3rd Floor', rooms: [301, 317] },
 ]
 
-/** One option per room, e.g. "ABa 1st floor room 101", "ABa 1st floor room 102". */
-export const buildingOptions = buildingFloors.flatMap(({ building, floor, rooms }) =>
-  numberRange(rooms[0], rooms[1]).map(
-    (room) => `${building} ${floor.toLowerCase()} room ${room}`,
-  ),
+/** One option per building + floor, e.g. "ABa 1st Floor". */
+export const buildingOptions = buildingFloors.map(({ building, floor }) =>
+  `${building} ${floor}`,
 )
 
 /** Rooms offered once a building / floor is chosen in the report form. */
 export const roomOptions: Record<string, string[]> = Object.fromEntries(
-  buildingFloors.flatMap(({ building, floor, rooms }) =>
-    numberRange(rooms[0], rooms[1]).map((room) => [
-      `${building} ${floor.toLowerCase()} room ${room}`,
-      [String(room)],
-    ]),
-  ),
+  buildingFloors.map(({ building, floor, rooms }) => [
+    `${building} ${floor}`,
+    numberRange(rooms[0], rooms[1]).map((room) => String(room)),
+  ]),
 )
 
 export const damageTypeOptions = [

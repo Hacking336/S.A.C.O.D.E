@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { allReports, type AdminReportRow } from './adminMock'
 import type { ReportStatus } from './mock'
 import { addNotification } from './notificationStore'
-import { getToken } from './authStore'
+import { getToken, getUser } from './authStore'
+import { logAudit } from './auditStore'
 
 /* ------------------------------------------------------------------
    Campus Care — the one report queue, now shared across browsers via
@@ -106,6 +107,12 @@ export async function addReport(report: Omit<AdminReportRow, 'id' | 'date'>): Pr
     scope: 'global',
   })
 
+  logAudit({
+    user: row.reportedBy,
+    actionType: 'Report Update',
+    action: `Submitted report ${row.id} · ${row.equipment} at ${row.location}`,
+  })
+
   // persist to shared store
   try {
     const res = await fetch(API_URL, {
@@ -137,8 +144,25 @@ export function updateReport(id: string, patch: Partial<AdminReportRow>) {
   saveLocal(reports)
   emit()
 
+  const actor = getUser()?.fullName ?? 'Instructor'
   const after = reports.find((r) => r.id === id)
   if (before && after) {
+    if (patch.assignedTo !== undefined && patch.assignedTo !== before.assignedTo) {
+      logAudit({
+        user: actor,
+        actionType: 'Report Update',
+        action: patch.assignedTo
+          ? `Assigned ${id} to ${patch.assignedTo}`
+          : `Removed the assignee from ${id}`,
+      })
+    }
+    if (patch.status !== undefined && patch.status !== before.status) {
+      logAudit({
+        user: actor,
+        actionType: 'Status Change',
+        action: `${id} status changed from ${before.status} to ${patch.status}`,
+      })
+    }
     if (patch.assignedTo !== undefined && patch.assignedTo !== before.assignedTo) {
       if (patch.assignedTo) {
         addNotification({

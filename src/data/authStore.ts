@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { logAudit } from './auditStore'
 
 export interface AuthUser {
   id: number
@@ -111,6 +112,23 @@ const persistAuth = (token: string | null, user: AuthUser | null) => {
   emit()
 }
 
+const portalFor = (role: string) =>
+  role === 'ADMIN' ? 'admin console' : role === 'MAINTENANCE' ? 'maintenance console' : 'portal'
+
+const logSignIn = (user: AuthUser) =>
+  logAudit({
+    user: user.fullName,
+    actionType: 'Authentication',
+    action: `Signed in to the ${portalFor(user.role)} as ${user.email}`,
+  })
+
+const logSignInFailed = (email: string) =>
+  logAudit({
+    user: email.trim() || 'Unknown user',
+    actionType: 'Authentication',
+    action: 'Failed sign-in attempt (unknown email or wrong password)',
+  })
+
 export async function login(email: string, password: string): Promise<AuthUser> {
   // Backend mode: real DB auth.
   if (BACKEND_URL) {
@@ -125,6 +143,7 @@ export async function login(email: string, password: string): Promise<AuthUser> 
         const data = await res.json()
         if (data?.error) msg = data.error
       } catch { /* ignore */ }
+      logSignInFailed(email)
       throw new Error(msg)
     }
     const data = await res.json()
@@ -135,21 +154,32 @@ export async function login(email: string, password: string): Promise<AuthUser> 
       role: data.user.role,
     }
     persistAuth(data.token, user)
+    logSignIn(user)
     return user
   }
 
   // Demo mode: localStorage.
   const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
   if (!found || found.password !== password.trim()) {
+    logSignInFailed(email)
     throw new Error('Invalid email or password')
   }
   const user: AuthUser = { id: found.id, fullName: found.fullName, email: found.email, role: found.role }
   const token = `demo-${found.id}-${Date.now()}`
   persistAuth(token, user)
+  logSignIn(user)
   return user
 }
 
 export function logout() {
+  const current = state.user
+  if (current) {
+    logAudit({
+      user: current.fullName,
+      actionType: 'Authentication',
+      action: `Signed out of the ${portalFor(current.role)}`,
+    })
+  }
   persistAuth(null, null)
 }
 
@@ -190,6 +220,11 @@ export async function createMaintenanceAccount(input: {
       email: data.user.email,
       role: data.user.role,
     }
+    logAudit({
+      user: state.user?.fullName ?? 'System',
+      actionType: 'User Management',
+      action: `Created ${user.role} account for ${user.fullName} (${user.email})`,
+    })
     return user
   }
 
@@ -206,6 +241,11 @@ export async function createMaintenanceAccount(input: {
   }
   users = [...users, newUser]
   saveUsers(users)
+  logAudit({
+    user: state.user?.fullName ?? 'System',
+    actionType: 'User Management',
+    action: `Created ${newUser.role} account for ${newUser.fullName} (${newUser.email})`,
+  })
   return { id: newUser.id, fullName: newUser.fullName, email: newUser.email, role: newUser.role }
 }
 

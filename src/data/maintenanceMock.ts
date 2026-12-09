@@ -46,7 +46,7 @@ export const initialWorkOrders: WorkOrder[] = []
 
 /* --------------------------- Little store ------------------------- */
 
-const buildingFor = (location: string) => (/^mri/i.test(location) ? 'MRI Building' : 'Main Building')
+const buildingFor = (location: string) => (/mri/i.test(location) ? 'MRI Building' : 'Main Building')
 
 const dueFor = (priority: AdminReportRow['priority']) => {
   if (priority === 'Critical') return 'Today · end of shift'

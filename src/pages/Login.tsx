@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ShieldCheck, Wrench } from 'lucide-react'
 import { Seal } from '../components/Seal'
@@ -19,6 +19,14 @@ const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\//
 export default function Login() {
   const navigate = useNavigate()
   const [logoSrc, setLogoSrc] = useState<string | null>(null)
+  // Guard so a fast second click cannot route twice.
+  const busy = useRef(false)
+
+  const go = () => {
+    if (busy.current) return
+    busy.current = true
+    navigate('/dashboard')
+  }
 
   return (
     <div
@@ -72,7 +80,7 @@ export default function Login() {
           {/* No card, no validation, no auth: the button sits straight on the photo */}
           <button
             type="button"
-            onClick={() => navigate('/dashboard')}
+            onClick={go}
             className="w-full max-w-md rounded-xl bg-blue-600 py-3.5 text-[14.5px] font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300/60"
           >
             Continue
