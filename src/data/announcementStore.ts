@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { AnnouncementPost } from './mock'
 import { logAudit } from './auditStore'
+import { addNotification, removeNotification } from './notificationStore'
 
 const STORAGE_KEY = 'campuscare.announcements.v1'
 const API_URL = (import.meta.env.VITE_ANNOUNCEMENTS_URL as string | undefined) || '/api/announcements'
@@ -46,6 +47,25 @@ export function getAnnouncement(id: number): AnnouncementPost | undefined {
   return announcements.find((post) => post.id === id)
 }
 
+/** Stable notification id per announcement (separate from report notifications). */
+const announcementNotificationId = (post: AnnouncementPost) => 1_000_000_000 + Number(post.id)
+
+/** Put one notification in the bell for a new announcement. */
+const notifyAnnouncement = (post: AnnouncementPost) => {
+  addNotification({
+    id: announcementNotificationId(post),
+    kind: 'announcement',
+    title: `Announcement: ${post.title}`,
+    message: `${post.category} · ${post.body}`.slice(0, 140),
+    scope: 'global',
+  })
+}
+
+/** Every post that has no notification yet gets one (deduped by id). */
+const notifyNewAnnouncements = (posts: AnnouncementPost[]) => {
+  for (const post of posts) notifyAnnouncement(post)
+}
+
 /** Fetch the shared feed and replace the local cache. */
 export async function refreshAnnouncements(): Promise<void> {
   try {
@@ -56,6 +76,7 @@ export async function refreshAnnouncements(): Promise<void> {
       announcements = data as AnnouncementPost[]
       saveLocal(announcements)
       emit()
+      notifyNewAnnouncements(announcements)
     }
   } catch {
     // keep cached/local data
@@ -73,6 +94,7 @@ export async function addAnnouncement(
   announcements = [post, ...announcements]
   saveLocal(announcements)
   emit()
+  notifyAnnouncement(post)
 
   logAudit({
     user: post.author || 'Admin User',
@@ -131,6 +153,7 @@ export function deleteAnnouncement(id: number) {
   announcements = announcements.filter((post) => post.id !== id)
   saveLocal(announcements)
   emit()
+  if (removed) removeNotification(announcementNotificationId(removed))
 
   logAudit({
     user: 'Admin User',

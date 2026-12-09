@@ -75,10 +75,14 @@ export function addNotification(input: {
   title: string
   message: string
   scope?: Notification['scope']
+  /** Stable id so the same event is not added twice across polls. */
+  id?: number
 }): void {
+  const id = input.id ?? Date.now() + Math.floor(Math.random() * 1000)
+  if (notifications.some((n) => n.id === id)) return
   const now = new Date()
   const item: Notification = {
-    id: Date.now() + Math.floor(Math.random() * 1000),
+    id,
     kind: input.kind,
     title: input.title,
     message: input.message,
@@ -92,6 +96,17 @@ export function addNotification(input: {
     scope: input.scope ?? 'global',
   }
   notifications = [item, ...notifications].slice(0, 100)
+  saveLocal(notifications)
+  emit()
+}
+
+export function hasNotification(id: number): boolean {
+  return notifications.some((n) => n.id === id)
+}
+
+export function removeNotification(id: number): void {
+  if (!notifications.some((n) => n.id === id)) return
+  notifications = notifications.filter((n) => n.id !== id)
   saveLocal(notifications)
   emit()
 }

@@ -2,6 +2,7 @@ import {
   CheckCheck,
   CheckCircle2,
   Clock,
+  Megaphone,
   MessageSquare,
   RefreshCw,
   Wrench,
@@ -18,6 +19,7 @@ const KIND_STYLES: Record<NotificationKind, { icon: LucideIcon; box: string }> =
   assigned: { icon: Wrench, box: 'bg-violet-100 text-violet-600' },
   comment: { icon: MessageSquare, box: 'bg-amber-100 text-amber-600' },
   reminder: { icon: Clock, box: 'bg-slate-100 text-slate-500' },
+  announcement: { icon: Megaphone, box: 'bg-blue-100 text-blue-600' },
 }
 
 export default function Notifications() {

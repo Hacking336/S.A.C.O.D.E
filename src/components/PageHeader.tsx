@@ -32,24 +32,25 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
   const allMyWorkOrders = useMyWorkOrders()
   const storeNotifications = useNotifications(variant === 'staff' ? 'staff' : variant)
 
+  const workOrderNotifications: NotificationItem[] = allMyWorkOrders.map((o, i) => ({
+    id: 1000 + i,
+    kind: 'assigned' as NotificationKind,
+    title: `Task assigned: ${o.equipment}`,
+    message: `${o.location} · ${o.priority} priority`,
+    time: o.date,
+    read: o.status !== 'PENDING',
+  }))
+  const storeItems: NotificationItem[] = storeNotifications.map((n) => ({
+    id: n.id,
+    kind: n.kind,
+    title: n.title,
+    message: n.message,
+    time: n.time,
+    read: n.read,
+  }))
+  // Staff see their task list and shared notices (announcements are global).
   const baseNotifications: NotificationItem[] =
-    variant === 'staff'
-      ? allMyWorkOrders.map((o, i) => ({
-          id: 1000 + i,
-          kind: 'assigned' as NotificationKind,
-          title: `Task assigned: ${o.equipment}`,
-          message: `${o.location} · ${o.priority} priority`,
-          time: o.date,
-          read: o.status !== 'PENDING',
-        }))
-      : storeNotifications.map((n) => ({
-          id: n.id,
-          kind: n.kind,
-          title: n.title,
-          message: n.message,
-          time: n.time,
-          read: n.read,
-        }))
+    variant === 'staff' ? [...workOrderNotifications, ...storeItems] : storeItems
 
   const [readIds, setReadIds] = useState<Set<number>>(new Set())
   const notifItems = baseNotifications.map((n) =>
