@@ -43,8 +43,12 @@ const loadUsers = (): StoredUser[] => {
   }
   const merged = [...stored]
   for (const seed of seedUsers) {
-    if (!merged.some((u) => u.email.toLowerCase() === seed.email.toLowerCase())) {
+    const index = merged.findIndex((u) => u.email.toLowerCase() === seed.email.toLowerCase())
+    if (index === -1) {
       merged.push(seed)
+    } else {
+      // Keep the demo passwords working on a browser that saved an older value.
+      merged[index] = { ...merged[index], password: seed.password }
     }
   }
   try {
