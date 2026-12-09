@@ -40,6 +40,28 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
+### Run in VS Code (localhost)
+
+Open this folder in VS Code and press **F5**. The launch config
+`.vscode/launch.json` starts the Vite dev server and opens
+`http://localhost:3000` in Chrome (a second config uses Edge).
+
+The same servers are also menu items under **Terminal → Run Task**:
+
+| Task | What it starts |
+| --- | --- |
+| `Front end: dev (localhost:3000)` | Vite only. No Java, Maven or database needed. |
+| `API: Spring Boot (localhost:8080)` | The API on the local PostgreSQL database `sacode` (profile `dev`). |
+| `Local: front end + API` | Both, in parallel. |
+
+Without the API the front end still works: it keeps its records in the browser
+storage of `localhost:3000` and probes `/api` only, so nothing is written to
+the published site.
+
+The hosted site is a separate build and is not changed by local runs. It stays
+at <https://s-a-c-o-d-e-campus-care-8wp291.freebuff.site> and
+<https://hacking336.github.io/S.A.C.O.D.E/>.
+
 ### One click (Windows)
 
 ```

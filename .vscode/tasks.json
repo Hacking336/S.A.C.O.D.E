@@ -1,0 +1,63 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Install dependencies",
+      "type": "shell",
+      "command": "npm install",
+      "detail": "First run only. Installs the front-end packages from package-lock.json.",
+      "problemMatcher": []
+    },
+    {
+      "label": "Front end: dev (localhost:3000)",
+      "type": "npm",
+      "script": "dev",
+      "isBackground": true,
+      "detail": "Starts Vite on http://localhost:3000. Runs on its own data, so the hosted site is not touched.",
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": {
+          "regexp": "^(.*)$",
+          "file": 1
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "VITE",
+          "endsPattern": "ready in"
+        }
+      }
+    },
+    {
+      "label": "API: Spring Boot (localhost:8080)",
+      "type": "shell",
+      "command": "mvn",
+      "args": ["-f", "backend/pom.xml", "spring-boot:run"],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "SPRING_PROFILES_ACTIVE": "dev"
+        }
+      },
+      "isBackground": true,
+      "detail": "Needs JDK 17+, Maven and a local PostgreSQL database called sacode (see README).",
+      "problemMatcher": {
+        "owner": "spring-boot",
+        "pattern": {
+          "regexp": "^(.*)$",
+          "file": 1
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Starting SacodeBackendApplication",
+          "endsPattern": "Started SacodeBackendApplication"
+        }
+      }
+    },
+    {
+      "label": "Local: front end + API",
+      "dependsOrder": "parallel",
+      "dependsOn": ["Front end: dev (localhost:3000)", "API: Spring Boot (localhost:8080)"],
+      "problemMatcher": []
+    }
+  ]
+}

@@ -11,5 +11,7 @@ npm-debug.log*
 vite.local.config.ts
 backend/target
 .idea
-.vscode
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
 /freebuff-sites-build/
