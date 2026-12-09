@@ -112,7 +112,8 @@ export default function AdminLogin() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-white/20 bg-white/90 py-2 pl-3 pr-11 text-sm text-slate-900 outline-none focus:border-blue-400"
+                  autoComplete="current-password"
+                  className="w-full rounded-lg border border-white/20 bg-white/90 py-2 pl-3 pr-24 text-sm text-slate-900 outline-none focus:border-blue-400"
                   required
                 />
                 <button
@@ -121,12 +122,18 @@ export default function AdminLogin() {
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
                   title={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-500 transition hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="absolute inset-y-0 right-0 my-1 mr-1 flex items-center gap-1 rounded-md bg-blue-600 px-2.5 text-[12px] font-bold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
                 >
                   {showPassword ? (
-                    <EyeOff className="h-4 w-4" strokeWidth={2.2} />
+                    <>
+                      <EyeOff className="h-4 w-4" strokeWidth={2.2} />
+                      Hide
+                    </>
                   ) : (
-                    <Eye className="h-4 w-4" strokeWidth={2.2} />
+                    <>
+                      <Eye className="h-4 w-4" strokeWidth={2.2} />
+                      Show
+                    </>
                   )}
                 </button>
               </div>
