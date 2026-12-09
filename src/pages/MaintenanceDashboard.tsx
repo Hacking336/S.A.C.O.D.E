@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import {
   ArrowUpNarrowWide,
   CheckCircle2,
@@ -14,6 +15,7 @@ import { StatCard } from '../components/StatCard'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { ReportPriorityQueue } from '../lib/reportPriorityQueue'
 import {
+  completeWorkOrder,
   maintenanceUser,
   setWorkOrderStatus,
   useMyWorkOrders,
@@ -23,6 +25,44 @@ import {
 const isOpen = (order: WorkOrder) => order.status === 'PENDING' || order.status === 'IN PROGRESS'
 
 function JobActions({ order }: { order: WorkOrder }) {
+  const [open, setOpen] = useState(false)
+  const [photo, setPhoto] = useState<string | null>(null)
+  const [photoName, setPhotoName] = useState('')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+
+  const handlePhoto = (file: File | undefined) => {
+    setError('')
+    if (!file) return
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      setError('Only JPG or PNG photos are allowed.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Photo must be 5 MB or smaller.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      setPhoto(String(reader.result))
+      setPhotoName(file.name)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const confirm = () => {
+    if (!photo) {
+      setError('Upload a photo of the finished repair before you can mark this job complete.')
+      return
+    }
+    completeWorkOrder(order.id, { photo, note, by: maintenanceUser.name })
+    setOpen(false)
+    setPhoto(null)
+    setPhotoName('')
+    setNote('')
+    setError('')
+  }
+
   if (order.status === 'PENDING') {
     return (
       <button
@@ -37,15 +77,66 @@ function JobActions({ order }: { order: WorkOrder }) {
   }
 
   if (order.status === 'IN PROGRESS') {
+    if (!open) {
+      return (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_rgba(22,163,74,0.28)] transition hover:bg-green-700"
+        >
+          <CheckCircle2 className="h-4 w-4" />
+          Mark Resolved
+        </button>
+      )
+    }
     return (
-      <button
-        type="button"
-        onClick={() => setWorkOrderStatus(order.id, 'RESOLVED')}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_rgba(22,163,74,0.28)] transition hover:bg-green-700"
-      >
-        <CheckCircle2 className="h-4 w-4" />
-        Mark Resolved
-      </button>
+      <div className="w-full space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <label className="block text-[12px] font-semibold text-slate-700">
+          Proof photo (required)
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            capture="environment"
+            className="mt-1 block w-full text-[12px]"
+            onChange={(e) => handlePhoto(e.target.files?.[0])}
+          />
+        </label>
+        {photo && (
+          <img src={photo} alt="Proof preview" className="h-24 w-24 rounded-md object-cover ring-1 ring-slate-200" />
+        )}
+        {photoName && <p className="text-[11px] text-slate-500">{photoName}</p>}
+        <textarea
+          className="field-input min-h-[60px]"
+          placeholder="Optional note about the repair"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        {error && <p className="text-[12px] font-medium text-red-600">{error}</p>}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={!photo}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-[0_6px_14px_rgba(22,163,74,0.28)] transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            Confirm completion
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              setPhoto(null)
+              setPhotoName('')
+              setNote('')
+              setError('')
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-[12.5px] font-semibold text-slate-600 transition hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
     )
   }
 

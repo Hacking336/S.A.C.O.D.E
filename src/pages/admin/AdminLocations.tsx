@@ -1,15 +1,44 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Building2, MapPin, Plus } from 'lucide-react'
 import { PageHeader } from '../../components/PageHeader'
 import { Modal } from '../../components/Modal'
-import { campusLocations, type CampusLocation } from '../../data/adminMock'
+import { type CampusLocation } from '../../data/adminMock'
 
 const FLOORS = ['Ground Floor', '1st Floor', '2nd Floor', '3rd Floor', '4th Floor']
+
+const STORAGE_KEY = 'campuscare.locations.v1'
+
+// Seeded so the page is never empty on a fresh browser.
+const SEED_LOCATIONS: CampusLocation[] = [
+  { id: 'LOC-01', building: 'MRI Building', floor: '2nd Floor', room: 'Main Computer Lab', department: 'IT Department', equipmentCount: 0 },
+  { id: 'LOC-02', building: 'MRI Building', floor: '2nd Floor', room: 'Annex Lab', department: 'IT Department', equipmentCount: 0 },
+]
+
+const loadLocations = (): CampusLocation[] => {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed as CampusLocation[]
+    }
+  } catch {
+    // ignore
+  }
+  return SEED_LOCATIONS
+}
 
 const EMPTY_FORM = { building: '', floor: '1st Floor', room: '', department: '', equipmentCount: '' }
 
 export default function AdminLocations() {
-  const [rows, setRows] = useState<CampusLocation[]>(campusLocations)
+  const [rows, setRows] = useState<CampusLocation[]>(loadLocations)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(rows))
+    } catch {
+      // ignore quota errors
+    }
+  }, [rows])
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
 
