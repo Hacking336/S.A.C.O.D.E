@@ -153,6 +153,12 @@ export async function addDirectoryUser(input: {
 
   // Save to the shared store first: the report form must accept this ID
   // on every device, not only on this browser.
+  //
+  // A build with no /api/directory route (the static site, or the local
+  // Spring Boot API, which has no such endpoint) answers with something that
+  // is not a JSON { error }. That is not a rejection: keep the account in this
+  // browser instead of failing the form.
+  let rejected: string | null = null
   try {
     const res = await fetch(API_URL, {
       method: 'POST',
@@ -160,20 +166,18 @@ export async function addDirectoryUser(input: {
       body: JSON.stringify(user),
     })
     if (!res.ok) {
-      let message = 'Could not save the account to the shared database.'
       try {
         const body = await res.json()
-        if (body && body.error) message = body.error
+        if (body && body.error) rejected = String(body.error)
       } catch {
-        // keep the default message
+        // No shared store on this build; the local save below is enough.
       }
-      throw new Error(message)
     }
   } catch (error) {
-    // No API on this build (for example GitHub Pages): keep the account in
-    // this browser only. A server answer that says no still stops the save.
+    // Network error: also keep the account in this browser only.
     if (!(error instanceof TypeError)) throw error
   }
+  if (rejected) throw new Error(rejected)
 
   users = [user, ...users]
   saveLocal(users)
