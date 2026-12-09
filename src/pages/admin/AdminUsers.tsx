@@ -56,7 +56,7 @@ export default function AdminUsers() {
     })
   }, [rows, query, roleFilter])
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (!draft) return
 
@@ -73,7 +73,7 @@ export default function AdminUsers() {
           status: draft.status,
         })
       } else {
-        addDirectoryUser({
+        await addDirectoryUser({
           name: draft.name,
           email: draft.email,
           role: draft.role,

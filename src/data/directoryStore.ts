@@ -12,12 +12,14 @@ import { logAudit } from './auditStore'
    Campus Care — accounts created in Admin → Users & Roles.
 
    The list used to live in component state, so a refresh erased every
-   account the admin added. It is now kept in localStorage, and each
+   account the admin added. It is kept in localStorage and shared through
+   /api/directory (D1), so every browser sees the same people. Each
    account carries an employee/student ID number that the damage report
-   form accepts.
+   form accepts together with the person's name.
 ------------------------------------------------------------------ */
 
 const STORAGE_KEY = 'campuscare.directory.v1'
+const API_URL = (import.meta.env.VITE_DIRECTORY_URL as string | undefined) || '/api/directory'
 
 const loadLocal = (): DirectoryUser[] => {
   if (typeof window === 'undefined') return [...directoryUsers]
@@ -58,6 +60,38 @@ export function useDirectoryUsers(): DirectoryUser[] {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
+/** Keep every known account; a row from the shared store wins on a shared ID. */
+function mergeUsers(...lists: DirectoryUser[][]): DirectoryUser[] {
+  const byId = new Map<string, DirectoryUser>()
+  for (const list of lists) {
+    for (const user of list) {
+      if (!user || !user.employeeId) continue
+      byId.set(user.employeeId.toUpperCase(), user)
+    }
+  }
+  return [...byId.values()]
+}
+
+/** Load the accounts the admin created, from the shared store. */
+export async function refreshDirectory(): Promise<void> {
+  if (typeof window === 'undefined') return
+  try {
+    const res = await fetch(API_URL, { cache: 'no-store' })
+    if (!res.ok) throw new Error('bad status')
+    const data = await res.json()
+    if (!Array.isArray(data)) return
+    const remote = data.filter(
+      (row): row is DirectoryUser =>
+        Boolean(row) && typeof row.employeeId === 'string' && typeof row.name === 'string',
+    )
+    users = mergeUsers(directoryUsers, users, remote)
+    saveLocal(users)
+    emit()
+  } catch {
+    // keep cached/local data
+  }
+}
+
 export const initialsOf = (name: string) =>
   name
     .trim()
@@ -84,14 +118,14 @@ function nextEmployeeId(role: UserRole): string {
 }
 
 /** Throws a readable error when the ID number is already in use. */
-export function addDirectoryUser(input: {
+export async function addDirectoryUser(input: {
   name: string
   email: string
   role: UserRole
   department: string
   status: UserStatus
   employeeId?: string
-}): DirectoryUser {
+}): Promise<DirectoryUser> {
   const name = input.name.trim()
   const employeeId = input.employeeId?.trim().toUpperCase() || nextEmployeeId(input.role)
 
@@ -115,6 +149,30 @@ export function addDirectoryUser(input: {
     status: input.status,
     lastActive: 'Invited',
     employeeId,
+  }
+
+  // Save to the shared store first: the report form must accept this ID
+  // on every device, not only on this browser.
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(user),
+    })
+    if (!res.ok) {
+      let message = 'Could not save the account to the shared database.'
+      try {
+        const body = await res.json()
+        if (body && body.error) message = body.error
+      } catch {
+        // keep the default message
+      }
+      throw new Error(message)
+    }
+  } catch (error) {
+    // No API on this build (for example GitHub Pages): keep the account in
+    // this browser only. A server answer that says no still stops the save.
+    if (!(error instanceof TypeError)) throw error
   }
 
   users = [user, ...users]
@@ -146,6 +204,18 @@ export function updateDirectoryUser(
       action: `Changed the role of ${before.name} from ${before.role} to ${patch.role}`,
     })
   }
+}
+
+// Hydrate from the shared store on load and poll so a new account appears
+// here without a refresh.
+if (typeof window !== 'undefined') {
+  void refreshDirectory()
+  window.setInterval(() => {
+    void refreshDirectory()
+  }, 5000)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void refreshDirectory()
+  })
 }
 
 /** Match a typed ID number against the accounts the admin created. */

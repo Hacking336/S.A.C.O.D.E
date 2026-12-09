@@ -257,6 +257,9 @@ export default function AdminReports() {
                 <p className="truncate text-[12.5px] text-slate-500">
                   {report.location} · {report.reportedBy}
                 </p>
+                <p className="truncate text-[11.5px] text-slate-400">
+                  Reporter ID: {report.reporterId ?? 'not given'}
+                </p>
               </div>
               <PriorityBadge priority={report.priority} />
             </div>
@@ -356,8 +359,11 @@ export default function AdminReports() {
                   <td className="whitespace-nowrap px-5 py-4 text-[13px] text-slate-600">
                     {report.location}
                   </td>
-                  <td className="whitespace-nowrap px-5 py-4 text-[13px] text-slate-600">
-                    {report.reportedBy}
+                  <td className="whitespace-nowrap px-5 py-4">
+                    <p className="text-[13px] text-slate-800">{report.reportedBy}</p>
+                    <p className="text-[11.5px] text-slate-400">
+                      {report.reporterId ?? 'no ID number'}
+                    </p>
                   </td>
                   <td className="whitespace-nowrap px-5 py-4">
                     <PriorityBadge priority={report.priority} />

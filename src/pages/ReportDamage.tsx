@@ -34,7 +34,6 @@ const EMPTY_FORM = {
   reporterId: '',
   equipmentName: '',
   category: '',
-  brandModel: '',
   serialNumber: '',
   building: '',
   room: '',
@@ -60,10 +59,18 @@ export default function ReportDamage() {
   const [sentId, setSentId] = useState<string | null>(null)
 
   // The typed ID must match the school roster (seeded people or accounts the
-  // admin created). An unknown ID shows a warning.
+  // admin created), and the name must be the name saved for that ID.
   const matchedReporter =
     findReporter(form.reporterId) ?? findDirectoryReporter(form.reporterId)
   const idUnknown = form.reporterId.trim().length > 0 && !matchedReporter
+
+  const sameName = (a: string, b: string) =>
+    a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase()
+
+  const nameMismatch =
+    Boolean(matchedReporter) &&
+    form.reporterName.trim().length > 0 &&
+    !sameName(form.reporterName, matchedReporter!.name)
 
   const useDemoId = () => {
     const demo = findReporter(demoReporterId)
@@ -82,13 +89,14 @@ export default function ReportDamage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Do not submit an ID number that is not in the school records.
-    if (!matchedReporter) return
+    // Do not submit an ID number that is not in the school records, or a name
+    // that does not belong to that ID number.
+    if (!matchedReporter || nameMismatch) return
+    const equipment = form.equipmentName.trim() || form.category || 'Unspecified equipment'
     // Submit to the shared queue both sides read, photo included.
     const report = await addReport({
-      equipment: form.equipmentName || form.category || 'Unspecified equipment',
+      equipment,
       category: form.category || 'Others',
-      brandModel: form.brandModel,
       serialNumber: form.serialNumber,
       room: form.room,
       building: form.building,
@@ -184,9 +192,17 @@ export default function ReportDamage() {
               onChange={update('reporterName')}
               required
             />
-            <p className="mt-1.5 text-[11.5px] text-slate-400">
-              No account needed. The name and ID let us follow up on this report.
-            </p>
+            {nameMismatch ? (
+              <p className="mt-1.5 flex items-start gap-1.5 text-[11.5px] font-medium text-red-600">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                This name does not match ID {matchedReporter?.id}. Type the full name saved
+                for that ID number, or check the ID.
+              </p>
+            ) : (
+              <p className="mt-1.5 text-[11.5px] text-slate-400">
+                No account needed. The name and ID must match the school records.
+              </p>
+            )}
           </div>
         </div>
 
@@ -200,19 +216,23 @@ export default function ReportDamage() {
             <label className="field-label" htmlFor="equipmentName">
               Equipment Name <span className="text-red-500">*</span>
             </label>
-            <select
+            <input
               id="equipmentName"
-              className="field-input appearance-none"
+              className="field-input"
+              placeholder="Choose from the list or type the name"
+              list="equipment-name-options"
               value={form.equipmentName}
               onChange={update('equipmentName')}
-            >
-              <option value="">e.g. Computer, Projector</option>
+              required
+            />
+            <datalist id="equipment-name-options">
               {equipmentOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
+                <option key={option} value={option} />
               ))}
-            </select>
+            </datalist>
+            <p className="mt-1.5 text-[11.5px] text-slate-400">
+              Not in the list? Type its name.
+            </p>
           </div>
 
           <div>
@@ -232,20 +252,6 @@ export default function ReportDamage() {
                 </option>
               ))}
             </select>
-          </div>
-
-          <div>
-            <label className="field-label" htmlFor="brandModel">
-              Brand / Model
-            </label>
-            <input
-              id="brandModel"
-              type="text"
-              placeholder="e.g. Acer / X123"
-              className="field-input"
-              value={form.brandModel}
-              onChange={update('brandModel')}
-            />
           </div>
 
           <div>

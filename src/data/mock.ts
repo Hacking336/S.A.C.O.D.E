@@ -413,6 +413,13 @@ export const roomOptions: Record<string, string[]> = Object.fromEntries(
   ]),
 )
 
+// Labs use names, not room numbers.
+roomOptions['MRI Building 2nd Floor'] = [
+  ...(roomOptions['MRI Building 2nd Floor'] ?? []),
+  'Main Computer Lab',
+  'Annex Lab',
+]
+
 export const damageTypeOptions = [
   'Not working / No power',
   'Broken or cracked part',
