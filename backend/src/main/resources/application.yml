@@ -31,6 +31,8 @@ app:
     admin-email: ${ADMIN_EMAIL:admin@mabini.edu.ph}
     admin-password: ${ADMIN_PASSWORD:admin}
     admin-name: ${ADMIN_NAME:Campus Care Admin}
+    # true = require a bearer token for report/directory writes (production).
+    enforce-writes: ${AUTH_ENFORCE_WRITES:true}
 
   # AI triage — picks the brain behind the decision.
   #   gemini : hosted, free AI Studio key, nothing to download (default)

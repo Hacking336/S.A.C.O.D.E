@@ -7,7 +7,15 @@
 --  (Dashboard -> SQL Editor -> New query -> Run).
 -- =====================================================================
 
-create extension if not exists pgcrypto;
+-- pgcrypto is optional: nothing in this schema needs it, and a minimal
+-- PostgreSQL install (or the demo server) may not ship it. Never stop here.
+do $$
+begin
+  create extension if not exists pgcrypto;
+exception when others then
+  raise notice 'pgcrypto not available, skipping (not required by this schema)';
+end;
+$$;
 
 -- ---------------------------------------------------------------------
 --  updated_at maintenance trigger
@@ -83,6 +91,7 @@ create table public.reports (
   id             bigint generated always as identity primary key,
   report_code    text        not null unique,     -- e.g. REP-2025-0012
   reporter_id    bigint      not null references public.users (id) on delete cascade,
+  reporter_name  text,
   equipment_id   bigint      references public.equipment (id) on delete set null,
 
   -- Denormalised so a report keeps its snapshot if the asset is edited later
@@ -112,18 +121,11 @@ create trigger reports_set_updated_at
   before update on public.reports
   for each row execute function public.set_updated_at();
 
-create function public.reports_get_assignee_name()
-returns text language sql stable as $$
-  select u.name
-  from public.users u
-  where u.id = (select r.assigned_to from public.reports r where r.id = reports_get_assignee_name.id limit 1)
-$$;
-
+-- The assignee's name in one read, for the admin report list.
 create view public.reports_with_assignee as
-  select r.*, u.name as assignee_name
+  select r.*, u.full_name as assignee_name
   from public.reports r
-  left join public.users u on u.id = r.assigned_to
-  where (true or r.id::text = current_setting('app.report_code_filter', true));
+  left join public.users u on u.id = r.assigned_to;
 
 -- =====================================================================
 --  4. REPORT HISTORY  (append-only audit trail / timeline)
@@ -157,6 +159,17 @@ create trigger announcements_set_updated_at
   for each row execute function public.set_updated_at();
 
 -- =====================================================================
+--  6. DIRECTORY  (accounts created in Admin -> Users & Roles)
+--     One row per ID number; the account itself is JSON so the browser and
+--     the hosted worker share one shape.
+-- =====================================================================
+create table if not exists public.directory (
+  employee_id text        primary key,
+  data        jsonb       not null,
+  updated_at  timestamptz not null default now()
+);
+
+-- =====================================================================
 --  INDEXES  (Postgres does NOT index foreign keys automatically)
 --  The HashMap lookups in the Java backend are keyed on these columns.
 -- =====================================================================
@@ -183,7 +196,19 @@ create index idx_announcements_creator on public.announcements (created_by);
 --  ROW LEVEL SECURITY
 --  The Spring Boot backend connects with the service-role key, which
 --  bypasses RLS. Everything else only sees its own rows.
+--
+--  A plain PostgreSQL server (the local demo database) has no Supabase
+--  "authenticated" role, so create it when it is missing. Without this the
+--  policies below make the whole script stop with an error.
 -- =====================================================================
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin;
+  end if;
+end;
+$$;
+
 alter table public.users          enable row level security;
 alter table public.equipment      enable row level security;
 alter table public.reports        enable row level security;
@@ -191,26 +216,45 @@ alter table public.report_history enable row level security;
 alter table public.announcements  enable row level security;
 
 -- Signed-in instructors: read the catalogue, manage only their own reports.
-create policy "instructors read equipment"
-  on public.equipment for select
-  to authenticated
-  using (true);
+-- These policies need Supabase's auth.uid(). On a plain PostgreSQL server it
+-- does not exist, so the block is skipped and the script still finishes.
+do $$
+begin
+  if to_regprocedure('auth.uid()') is null then
+    raise notice 'Supabase auth schema not found: skipping RLS policies (local database)';
+    return;
+  end if;
 
-create policy "instructors read own reports"
-  on public.reports for select
-  to authenticated
-  using (reporter_id = (
-    select id from public.users where auth_user_id = auth.uid()
-  ));
+  execute $policy$
+    create policy "instructors read equipment"
+      on public.equipment for select
+      to authenticated
+      using (true)
+  $policy$;
 
-create policy "instructors insert own reports"
-  on public.reports for insert
-  to authenticated
-  with check (reporter_id = (
-    select id from public.users where auth_user_id = auth.uid()
-  ));
+  execute $policy$
+    create policy "instructors read own reports"
+      on public.reports for select
+      to authenticated
+      using (reporter_id = (
+        select id from public.users where auth_user_id = auth.uid()
+      ))
+  $policy$;
 
-create policy "read announcements"
-  on public.announcements for select
-  to authenticated
-  using (true);
+  execute $policy$
+    create policy "instructors insert own reports"
+      on public.reports for insert
+      to authenticated
+      with check (reporter_id = (
+        select id from public.users where auth_user_id = auth.uid()
+      ))
+  $policy$;
+
+  execute $policy$
+    create policy "read announcements"
+      on public.announcements for select
+      to authenticated
+      using (true)
+  $policy$;
+end;
+$$;

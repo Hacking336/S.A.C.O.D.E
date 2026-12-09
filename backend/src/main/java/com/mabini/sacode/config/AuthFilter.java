@@ -25,9 +25,12 @@ import jakarta.servlet.http.HttpServletResponse;
 public class AuthFilter extends OncePerRequestFilter {
 
     private final String secret;
+    private final boolean enforceWrites;
 
-    public AuthFilter(@Value("${app.auth.secret}") String secret) {
+    public AuthFilter(@Value("${app.auth.secret}") String secret,
+                      @Value("${app.auth.enforce-writes:true}") boolean enforceWrites) {
         this.secret = secret;
+        this.enforceWrites = enforceWrites;
     }
 
     @Override
@@ -39,6 +42,13 @@ public class AuthFilter extends OncePerRequestFilter {
 
         // CORS preflight always passes.
         if ("OPTIONS".equalsIgnoreCase(method)) {
+            chain.doFilter(request, response);
+            return;
+        }
+
+        // Local demo mode: when no real auth is configured, do not block the
+        // front end's writes. Production keeps enforce-writes on.
+        if (!enforceWrites) {
             chain.doFilter(request, response);
             return;
         }

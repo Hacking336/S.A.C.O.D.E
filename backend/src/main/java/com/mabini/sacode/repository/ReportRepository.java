@@ -26,8 +26,15 @@ public class ReportRepository {
 
     public ReportRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+        // List the columns we actually set. SimpleJdbcInsert otherwise inserts
+        // every column it finds in the table metadata, which overrides the
+        // database defaults (reported_at, created_at, ...) with null.
         this.insert = new SimpleJdbcInsert(jdbc)
-                .withTableName("public.reports")
+                .withTableName("reports")
+                .usingColumns("report_code", "reporter_id", "reporter_name", "equipment_id",
+                        "equipment_name", "category", "brand_model", "serial_number",
+                        "building", "room", "damage_type", "priority", "status",
+                        "description", "photo_urls")
                 .usingGeneratedKeyColumns("id");
     }
 
@@ -82,6 +89,7 @@ public class ReportRepository {
         Map<String, Object> params = new HashMap<>();
         params.put("report_code", report.getReportCode());
         params.put("reporter_id", report.getReporterId());
+        params.put("reporter_name", report.getReporterName());
         params.put("equipment_id", report.getEquipmentId());
         params.put("equipment_name", report.getEquipmentName());
         params.put("category", report.getCategory());
@@ -94,7 +102,7 @@ public class ReportRepository {
         params.put("status", report.getStatus().getLabel());
         params.put("description", report.getDescription());
         params.put("photo_urls", report.getPhotoUrls() == null || report.getPhotoUrls().isEmpty()
-                ? null
+                ? new String[0]
                 : report.getPhotoUrls().toArray(String[]::new));
 
         Number generatedKey = insert.executeAndReturnKey(params);

@@ -28,14 +28,20 @@ public class BootstrapAdmin implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (users.existsByEmail(email)) {
-            // ensure password is set (in case it was missing)
             users.findByEmail(email).ifPresent(u -> {
                 if (u.passwordHash == null || u.passwordHash.isBlank()) {
                     users.updatePassword(u.id, PasswordHasher.hash(password));
                 }
             });
-            return;
+        } else {
+            users.createUser(name, email, "ADMIN", PasswordHasher.hash(password));
         }
-        users.createUser(name, email, "ADMIN", PasswordHasher.hash(password));
+
+        // The report form has no real sign-in flow yet, so the report service
+        // falls back to this account when no reporter id is supplied.
+        String fallbackEmail = "juan.delacruz@mabini.edu.ph";
+        if (!users.existsByEmail(fallbackEmail)) {
+            users.createUser("Juan Dela Cruz", fallbackEmail, "INSTRUCTOR", PasswordHasher.hash("instructor"));
+        }
     }
 }

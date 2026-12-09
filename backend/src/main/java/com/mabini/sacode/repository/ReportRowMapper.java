@@ -16,7 +16,7 @@ import com.mabini.sacode.domain.ReportStatus;
 final class ReportRowMapper implements RowMapper<Report> {
 
     static final String SELECT =
-            "select r.id, r.report_code, r.reporter_id, u.full_name as reporter_name, " +
+            "select r.id, r.report_code, r.reporter_id, coalesce(r.reporter_name, u.full_name) as reporter_name, " +
             "       r.equipment_id, r.equipment_name, r.category, r.brand_model, r.serial_number, " +
             "       r.building, r.room, r.damage_type, r.priority, r.status, r.description, " +
             "       r.photo_urls, r.assigned_to, (select count(*) from public.report_history h where h.report_id = r.id) as note_count, r.reported_at, r.resolved_at " +
@@ -49,7 +49,8 @@ final class ReportRowMapper implements RowMapper<Report> {
         report.setPhotoUrls(readPhotoUrls(rs));
         report.setReportedAt(toLocalDateTime(rs.getTimestamp("reported_at")));
         report.setResolvedAt(toLocalDateTime(rs.getTimestamp("resolved_at")));
-        report.setAssignedTo(rs.getLong("assigned_to"));
+        long assignedTo = rs.getLong("assigned_to");
+        report.setAssignedTo(rs.wasNull() ? null : assignedTo);
         return report;
     }
 

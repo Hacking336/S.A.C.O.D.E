@@ -7,3 +7,8 @@ spring:
     url: ${LOCAL_DB_URL:jdbc:postgresql://localhost:5432/sacode}
     username: ${LOCAL_DB_USER:postgres}
     password: ${LOCAL_DB_PASSWORD:postgres}
+
+app:
+  auth:
+    # The local demo front end signs in without a real token, so accept writes.
+    enforce-writes: ${AUTH_ENFORCE_WRITES:false}
