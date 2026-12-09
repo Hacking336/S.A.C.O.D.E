@@ -12,6 +12,7 @@ import {
   MapPin,
   Wrench,
   Users,
+  UserRound,
   BarChart3,
   ScrollText,
   X,
@@ -40,6 +41,7 @@ const INSTRUCTOR_NAV: NavItem[] = [
 const staffNav = (openJobs: number): NavItem[] => [
   { label: 'Dashboard', to: '/maintenance', icon: LayoutDashboard },
   { label: 'My Tasks', to: '/maintenance/tasks', icon: ClipboardList, badge: openJobs },
+  { label: 'My Profile', to: '/maintenance/profile', icon: UserRound },
 ]
 
 const ADMIN_NAV: NavItem[] = [

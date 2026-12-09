@@ -48,6 +48,7 @@ export default function App() {
       <Route element={<AppLayout variant="staff" />}>
         <Route path="/maintenance" element={<ProtectedRoute roles={['MAINTENANCE','ADMIN']}><MaintenanceDashboard /></ProtectedRoute>} />
         <Route path="/maintenance/tasks" element={<ProtectedRoute roles={['MAINTENANCE','ADMIN']}><MaintenanceTasks /></ProtectedRoute>} />
+        <Route path="/maintenance/profile" element={<ProtectedRoute roles={['MAINTENANCE','ADMIN']}><Profile variant="staff" /></ProtectedRoute>} />
       </Route>
 
       {/* ---------------------------- Admin ---------------------------- */}

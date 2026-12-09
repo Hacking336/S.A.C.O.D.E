@@ -11,11 +11,12 @@ import {
 } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
 import { UserAvatar, fileToAvatar, storeAvatar, useAvatar } from '../components/Avatar'
-import { adminProfile, instructorProfile } from '../data/mock'
+import { adminProfile, instructorProfile, staffProfile } from '../data/mock'
 
-export default function Profile({ variant = 'instructor' }: { variant?: 'instructor' | 'admin' }) {
+export default function Profile({ variant = 'instructor' }: { variant?: 'instructor' | 'admin' | 'staff' }) {
   const isAdmin = variant === 'admin'
-  const profile = isAdmin ? adminProfile : instructorProfile
+  const isStaff = variant === 'staff'
+  const profile = isAdmin ? adminProfile : isStaff ? staffProfile : instructorProfile
   const photo = useAvatar(variant)
 
   const [form, setForm] = useState({
@@ -62,12 +63,12 @@ export default function Profile({ variant = 'instructor' }: { variant?: 'instruc
                 variant={variant}
                 initials={profile.initials}
                 className="h-[96px] w-[96px] text-[30px] ring-4 ring-blue-50"
-                tone={isAdmin ? 'bg-indigo-600' : 'bg-blue-600'}
+                tone={isAdmin ? 'bg-indigo-600' : isStaff ? 'bg-teal-600' : 'bg-blue-600'}
               />
             ) : (
               <div
                 className={`mx-auto grid h-[96px] w-[96px] place-items-center rounded-full text-[30px] font-bold text-white ring-4 ${
-                  isAdmin ? 'bg-indigo-600 ring-indigo-50' : 'bg-blue-600 ring-blue-50'
+                  isAdmin ? 'bg-indigo-600 ring-indigo-50' : isStaff ? 'bg-teal-600 ring-teal-50' : 'bg-blue-600 ring-blue-50'
                 }`}
               >
                 {profile.initials}
@@ -123,7 +124,9 @@ export default function Profile({ variant = 'instructor' }: { variant?: 'instruc
             className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ring-1 ring-inset ${
               isAdmin
                 ? 'bg-indigo-50 text-indigo-700 ring-indigo-100'
-                : 'bg-blue-50 text-blue-700 ring-blue-100'
+                : isStaff
+                  ? 'bg-teal-50 text-teal-700 ring-teal-100'
+                  : 'bg-blue-50 text-blue-700 ring-blue-100'
             }`}
           >
             <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />

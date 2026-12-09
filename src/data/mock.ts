@@ -336,6 +336,18 @@ export const adminProfile = {
   memberSince: 'August 2021',
 }
 
+export const staffProfile = {
+  fullName: 'Rey Manalo',
+  role: 'Maintenance Technician',
+  initials: 'RM',
+  email: 'rey.manalo@mabini.edu.ph',
+  employeeId: 'STF-2022-007',
+  department: 'Facilities & Maintenance',
+  position: 'Maintenance Technician',
+  phone: '+63 917 220 1188',
+  memberSince: 'January 2022',
+}
+
 /* ---------------------- Registered reporters --------------------- */
 
 export interface RegisteredReporter {

@@ -211,16 +211,14 @@ export function PageHeader({ title, subtitle, backTo, variant, extra }: PageHead
                     <p className="truncate text-[11.5px] text-slate-500">{user.email}</p>
                   </div>
                   <div className="my-1 h-px bg-slate-100" />
-                  {variant !== 'staff' && (
-                    <Link
-                      to={variant === 'admin' ? '/admin/profile' : '/profile'}
-                      onClick={() => setOpen(false)}
+                  <Link
+                    to={variant === 'admin' ? '/admin/profile' : variant === 'staff' ? '/maintenance/profile' : '/profile'}
+                    onClick={() => setOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] text-slate-700 hover:bg-slate-50"
                     >
                       <UserRound className="h-4 w-4 text-slate-400" />
                       My Profile
                     </Link>
-                  )}
                   <Link
                     to="/dashboard"
                     onClick={() => setOpen(false)}
