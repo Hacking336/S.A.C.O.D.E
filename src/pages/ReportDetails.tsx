@@ -135,6 +135,30 @@ export default function ReportDetails() {
             </div>
           </section>
 
+          {report.proofPhoto && (
+            <section className="card p-6">
+              <SectionTitle>Proof of Finished Repair</SectionTitle>
+              <div className="grid h-[220px] w-full place-items-center overflow-hidden rounded-xl bg-slate-100 sm:h-[300px]">
+                <Photo src={report.proofPhoto} category={report.category} />
+              </div>
+              {report.proofNote && (
+                <p className="mt-3 text-[13.5px] leading-relaxed text-slate-600">
+                  {report.proofNote}
+                </p>
+              )}
+              <p className="mt-2 text-[12px] text-slate-400">
+                Completed by {report.completedBy ?? report.assignedTo ?? 'Maintenance staff'}
+                {report.completedAt
+                  ? ` · ${new Date(report.completedAt).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}`
+                  : ''}
+              </p>
+            </section>
+          )}
+
           <section className="card p-6">
             <SectionTitle>Description of Damage</SectionTitle>
             <p className="text-[14.5px] leading-relaxed text-slate-600">{report.description || 'No description provided.'}</p>

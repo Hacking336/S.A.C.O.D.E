@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, MapPin, PlayCircle, Search, Sparkles } from 'lucide-react'
+import { AlertTriangle, Camera, CheckCircle2, CloudUpload, MapPin, PlayCircle, Search, Sparkles, X } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { maintenanceStaff } from '../data/adminMock'
 import {
+  completeWorkOrder,
   maintenanceUser,
   setWorkOrderStatus,
   useWorkOrders,
@@ -38,6 +39,42 @@ export default function MaintenanceTasks() {
   )
   const [tab, setTab] = useState<Tab>('Open')
   const [query, setQuery] = useState('')
+
+  // A job is only marked complete after the technician attaches a proof photo.
+  const [proofOrder, setProofOrder] = useState<string | null>(null)
+  const [proofPhoto, setProofPhoto] = useState<string | null>(null)
+  const [proofName, setProofName] = useState<string | null>(null)
+  const [proofNote, setProofNote] = useState('')
+  const [proofError, setProofError] = useState<string | null>(null)
+
+  const openProof = (orderId: string) => {
+    setProofOrder(orderId)
+    setProofPhoto(null)
+    setProofName(null)
+    setProofNote('')
+    setProofError(null)
+  }
+
+  const closeProof = () => {
+    setProofOrder(null)
+    setProofPhoto(null)
+    setProofName(null)
+    setProofNote('')
+    setProofError(null)
+  }
+
+  const confirmComplete = (orderId: string) => {
+    if (!proofPhoto) {
+      setProofError('Upload a photo of the finished repair before you mark this job complete.')
+      return
+    }
+    completeWorkOrder(orderId, {
+      photo: proofPhoto,
+      note: proofNote,
+      by: maintenanceUser.name,
+    })
+    closeProof()
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -199,7 +236,7 @@ export default function MaintenanceTasks() {
                 {order.status === 'IN PROGRESS' && (
                   <button
                     type="button"
-                    onClick={() => setWorkOrderStatus(order.id, 'RESOLVED')}
+                    onClick={() => (proofOrder === order.id ? closeProof() : openProof(order.id))}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition hover:bg-green-700"
                   >
                     <CheckCircle2 className="h-4 w-4" />
@@ -213,6 +250,145 @@ export default function MaintenanceTasks() {
                   </span>
                 )}
               </div>
+
+              {order.status === 'IN PROGRESS' && proofOrder === order.id && (
+                <div className="mt-3 rounded-xl border border-green-200 bg-green-50/50 p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[13px] font-bold text-green-900">Proof of finished work</p>
+                      <p className="mt-0.5 text-[12px] text-slate-600">
+                        Take or choose a photo that shows the repair is done. You cannot complete
+                        this job without it.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={closeProof}
+                      aria-label="Close proof upload"
+                      className="rounded-md p-1 text-slate-500 transition hover:bg-white hover:text-slate-700"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[190px_1fr]">
+                    <label className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl border-2 border-dashed px-3 py-4 text-center transition ${
+                      proofPhoto
+                        ? 'border-green-400 bg-white'
+                        : 'border-slate-300 bg-white hover:border-green-400 hover:bg-green-50/40'
+                    }`}>
+                      {proofPhoto ? (
+                        <img
+                          src={proofPhoto}
+                          alt="Proof of finished repair"
+                          className="h-20 w-full object-cover"
+                        />
+                      ) : (
+                        <CloudUpload className="h-7 w-7 text-green-600" strokeWidth={1.7} />
+                      )}
+                      <span className="text-[12px] font-semibold text-slate-700">
+                        {proofName ?? 'Upload proof photo'}
+                      </span>
+                      <span className="text-[11px] text-slate-400">JPG or PNG up to 5 MB</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        capture="environment"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (!file) return
+                          if (!file.type.startsWith('image/')) {
+                            setProofError('Choose a JPG or PNG image.')
+                            return
+                          }
+                          if (file.size > 5 * 1024 * 1024) {
+                            setProofError('The photo is larger than 5 MB. Choose a smaller image.')
+                            return
+                          }
+                          setProofName(file.name)
+                          setProofError(null)
+                          const reader = new FileReader()
+                          reader.onload = () =>
+                            setProofPhoto(typeof reader.result === 'string' ? reader.result : null)
+                          reader.readAsDataURL(file)
+                        }}
+                      />
+                    </label>
+
+                    <div>
+                      <label className="field-label" htmlFor={`proof-note-${order.id}`}>
+                        What did you do? (optional)
+                      </label>
+                      <input
+                        id={`proof-note-${order.id}`}
+                        type="text"
+                        value={proofNote}
+                        onChange={(e) => setProofNote(e.target.value)}
+                        placeholder="e.g. Replaced the HDMI cable and tested the display"
+                        className="field-input"
+                      />
+                      {proofError && (
+                        <p
+                          role="alert"
+                          className="mt-2 flex items-start gap-1.5 text-[11.5px] font-medium text-red-600"
+                        >
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                          {proofError}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={closeProof}
+                      className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-[12.5px] font-semibold text-slate-600 transition hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => confirmComplete(order.id)}
+                      disabled={!proofPhoto}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      Confirm completion
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {order.status === 'RESOLVED' && order.proofPhoto && (
+                <div className="mt-3 flex items-start gap-3 rounded-lg border border-green-200 bg-green-50/50 p-2.5">
+                  <img
+                    src={order.proofPhoto}
+                    alt={`Proof of finished repair for ${order.id}`}
+                    className="h-16 w-24 shrink-0 rounded-md object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-[12px] font-bold text-green-800">
+                      <Camera className="h-3.5 w-3.5" strokeWidth={2.1} />
+                      Proof uploaded
+                    </p>
+                    {order.proofNote && (
+                      <p className="mt-0.5 text-[12px] text-slate-600">{order.proofNote}</p>
+                    )}
+                    <p className="mt-0.5 text-[11.5px] text-slate-400">
+                      Completed by {order.completedBy ?? order.assignedTo}
+                      {order.completedAt
+                        ? ` · ${new Date(order.completedAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+              )}
             </article>
           ))}
         </div>

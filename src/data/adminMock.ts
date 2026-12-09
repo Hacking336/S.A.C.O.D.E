@@ -186,6 +186,13 @@ export interface AdminReportRow {
   assignedTo?: string
   /** Photo attached by the reporter, stored as a data URL so triage can read it. */
   photo?: string
+  /** Photo the technician uploads as proof that the repair is finished. */
+  proofPhoto?: string
+  /** Optional short note from the technician about the finished repair. */
+  proofNote?: string
+  /** Who completed the job, and when. */
+  completedBy?: string
+  completedAt?: string
   /** AI triage result, persisted so the maintenance board survives refresh. */
   triage?: {
     engine: 'model' | 'builtin'

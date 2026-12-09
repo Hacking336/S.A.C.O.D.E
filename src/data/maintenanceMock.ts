@@ -1,6 +1,6 @@
 import type { AdminReportRow } from './adminMock'
 import type { ReportStatus } from './mock'
-import { setReportStatus, useReports } from './reportStore'
+import { setReportStatus, updateReport, useReports } from './reportStore'
 
 /* ------------------------------------------------------------------
    Campus Care — mock data for the Maintenance Staff module.
@@ -115,4 +115,18 @@ export function addWorkOrder(_order: WorkOrder) {
 export function setWorkOrderStatus(id: string, status: ReportStatus) {
   // Persist to the shared report queue (D1).
   setReportStatus(id, status)
+}
+
+/** Finish a job. A proof photo is required before the job can be resolved. */
+export function completeWorkOrder(
+  id: string,
+  proof: { photo: string; note?: string; by: string },
+) {
+  updateReport(id, {
+    status: 'RESOLVED',
+    proofPhoto: proof.photo,
+    proofNote: proof.note?.trim() || undefined,
+    completedBy: proof.by,
+    completedAt: new Date().toISOString(),
+  })
 }
