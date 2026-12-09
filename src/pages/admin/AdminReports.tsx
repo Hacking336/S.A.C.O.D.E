@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowUpNarrowWide,
+  Camera,
   CheckCircle2,
+  Eye,
   Loader2,
   ScanLine,
   Search,
@@ -65,6 +67,7 @@ export default function AdminReports() {
   const [assignedByAi, setAssignedByAi] = useState<Record<string, number>>({})
   const [assigningAll, setAssigningAll] = useState(false)
   const [bulkSummary, setBulkSummary] = useState<string | null>(null)
+  const [detail, setDetail] = useState<AdminReportRow | null>(null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -293,6 +296,14 @@ export default function AdminReports() {
               {report.assignedTo ? `Assigned: ${report.assignedTo}` : 'Unassigned'}
               {assignedByAi[report.id] ? ` · AI ${assignedByAi[report.id]}%` : ''}
             </p>
+            <button
+              type="button"
+              onClick={() => setDetail(report)}
+              className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700"
+            >
+              <Eye className="h-3.5 w-3.5" strokeWidth={2} />
+              {report.status === 'RESOLVED' && report.proofPhoto ? 'View proof of completion' : 'View details'}
+            </button>
           </article>
         ))}
 
@@ -399,6 +410,14 @@ export default function AdminReports() {
                       {report.assignedTo ? `Assigned: ${report.assignedTo}` : 'Unassigned'}
                       {assignedByAi[report.id] ? ` · AI ${assignedByAi[report.id]}%` : ''}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => setDetail(report)}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700"
+                    >
+                      <Eye className="h-3.5 w-3.5" strokeWidth={2} />
+                      {report.status === 'RESOLVED' && report.proofPhoto ? 'Proof' : 'Details'}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -608,6 +627,91 @@ export default function AdminReports() {
               </div>
             </div>
           )}
+        </Modal>
+      )}
+
+      {detail && (
+        <Modal
+          title="Report details"
+          subtitle={`${detail.id} · ${detail.equipment}`}
+          onClose={() => setDetail(null)}
+          width="max-w-2xl"
+        >
+          <div className="space-y-4">
+            <dl className="divide-y divide-slate-100">
+              <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-[160px_1fr] sm:gap-4">
+                <dt className="text-[13px] font-medium text-slate-500">Equipment</dt>
+                <dd className="text-[14px] font-semibold text-slate-800">{detail.equipment}</dd>
+              </div>
+              <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-[160px_1fr] sm:gap-4">
+                <dt className="text-[13px] font-medium text-slate-500">Location</dt>
+                <dd className="text-[14px] font-semibold text-slate-800">{detail.location}</dd>
+              </div>
+              <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-[160px_1fr] sm:gap-4">
+                <dt className="text-[13px] font-medium text-slate-500">Reported by</dt>
+                <dd className="text-[14px] font-semibold text-slate-800">
+                  {detail.reportedBy} {detail.reporterId ? `(${detail.reporterId})` : ''}
+                </dd>
+              </div>
+              <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-[160px_1fr] sm:gap-4">
+                <dt className="text-[13px] font-medium text-slate-500">Status</dt>
+                <dd className="text-[14px] font-semibold text-slate-800">{detail.status}</dd>
+              </div>
+              <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-[160px_1fr] sm:gap-4">
+                <dt className="text-[13px] font-medium text-slate-500">Assigned to</dt>
+                <dd className="text-[14px] font-semibold text-slate-800">
+                  {detail.assignedTo ?? 'Unassigned'}
+                </dd>
+              </div>
+              {detail.description && (
+                <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-[160px_1fr] sm:gap-4">
+                  <dt className="text-[13px] font-medium text-slate-500">Description</dt>
+                  <dd className="text-[14px] leading-relaxed text-slate-700">{detail.description}</dd>
+                </div>
+              )}
+            </dl>
+
+            {detail.status === 'RESOLVED' && detail.proofPhoto ? (
+              <section className="rounded-xl border border-green-200 bg-green-50/50 p-4">
+                <p className="flex items-center gap-1.5 text-[13px] font-bold text-green-800">
+                  <Camera className="h-4 w-4" strokeWidth={2.1} />
+                  Proof of finished repair
+                </p>
+                <img
+                  src={detail.proofPhoto}
+                  alt={`Proof of finished repair for ${detail.id}`}
+                  className="mt-3 max-h-72 w-full rounded-lg object-cover"
+                />
+                {detail.proofNote && (
+                  <p className="mt-3 text-[13px] leading-relaxed text-slate-600">{detail.proofNote}</p>
+                )}
+                <p className="mt-2 text-[12px] text-slate-500">
+                  Completed by {detail.completedBy ?? detail.assignedTo ?? 'Maintenance staff'}
+                  {detail.completedAt
+                    ? ` · ${new Date(detail.completedAt).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}`
+                    : ''}
+                </p>
+              </section>
+            ) : detail.status === 'RESOLVED' ? (
+              <p className="rounded-lg bg-amber-50 px-3 py-2.5 text-[12.5px] text-amber-700 ring-1 ring-inset ring-amber-200">
+                This report is resolved but no proof photo was uploaded.
+              </p>
+            ) : null}
+
+            <div className="flex justify-end border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </Modal>
       )}
     </>
