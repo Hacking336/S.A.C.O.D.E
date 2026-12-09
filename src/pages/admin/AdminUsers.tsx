@@ -2,12 +2,13 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Pencil, Plus, Search, ShieldCheck } from 'lucide-react'
 import { PageHeader } from '../../components/PageHeader'
 import { Modal } from '../../components/Modal'
+import { type UserRole, type UserStatus } from '../../data/adminMock'
 import {
-  directoryUsers,
-  type DirectoryUser,
-  type UserRole,
-  type UserStatus,
-} from '../../data/adminMock'
+  addDirectoryUser,
+  initialsOf,
+  updateDirectoryUser,
+  useDirectoryUsers,
+} from '../../data/directoryStore'
 
 const ROLE_STYLES: Record<UserRole, string> = {
   Admin: 'bg-blue-100 text-blue-700 ring-blue-200',
@@ -22,6 +23,8 @@ interface Draft {
   role: UserRole
   department: string
   status: UserStatus
+  /** Blank means the store creates one automatically. */
+  employeeId: string
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -30,19 +33,13 @@ const EMPTY_DRAFT: Draft = {
   role: 'Instructor',
   department: '',
   status: 'Active',
+  employeeId: '',
 }
 
-const initialsOf = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('') || 'NA'
-
 export default function AdminUsers() {
-  const [rows, setRows] = useState<DirectoryUser[]>(directoryUsers)
+  const rows = useDirectoryUsers()
   const [draft, setDraft] = useState<Draft | null>(null)
+  const [formError, setFormError] = useState('')
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState<'All' | UserRole>('All')
 
@@ -63,39 +60,32 @@ export default function AdminUsers() {
     event.preventDefault()
     if (!draft) return
 
-    if (draft.id) {
-      setRows((prev) =>
-        prev.map((user) =>
-          user.id === draft.id
-            ? {
-                ...user,
-                name: draft.name,
-                initials: initialsOf(draft.name),
-                email: draft.email,
-                role: draft.role,
-                department: draft.department,
-                status: draft.status,
-              }
-            : user,
-        ),
-      )
-    } else {
-      setRows((prev) => [
-        {
-          id: `USR-${String(prev.length + 1).padStart(3, '0')}`,
+    setFormError('')
+
+    try {
+      if (draft.id) {
+        updateDirectoryUser(draft.id, {
           name: draft.name,
           initials: initialsOf(draft.name),
           email: draft.email,
           role: draft.role,
           department: draft.department,
           status: draft.status,
-          lastActive: 'Invited',
-        },
-        ...prev,
-      ])
+        })
+      } else {
+        addDirectoryUser({
+          name: draft.name,
+          email: draft.email,
+          role: draft.role,
+          department: draft.department,
+          status: draft.status,
+          employeeId: draft.employeeId,
+        })
+      }
+      setDraft(null)
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Could not save the account.')
     }
-
-    setDraft(null)
   }
 
   return (
@@ -107,7 +97,10 @@ export default function AdminUsers() {
         extra={
           <button
             type="button"
-            onClick={() => setDraft(EMPTY_DRAFT)}
+            onClick={() => {
+              setFormError('')
+              setDraft(EMPTY_DRAFT)
+            }}
             className="flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)] transition hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" strokeWidth={2.4} />
@@ -167,6 +160,9 @@ export default function AdminUsers() {
                 <p className="truncate text-[14px] font-semibold text-slate-900">{user.name}</p>
                 <p className="truncate text-[12.5px] text-slate-500">{user.email}</p>
                 <p className="truncate text-[11.5px] text-slate-400">{user.department}</p>
+                <p className="truncate text-[11.5px] font-semibold text-blue-600">
+                  ID: {user.employeeId}
+                </p>
               </div>
             </div>
 
@@ -193,7 +189,8 @@ export default function AdminUsers() {
               </span>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  setFormError('')
                   setDraft({
                     id: user.id,
                     name: user.name,
@@ -201,8 +198,9 @@ export default function AdminUsers() {
                     role: user.role,
                     department: user.department,
                     status: user.status,
+                    employeeId: user.employeeId,
                   })
-                }
+                }}
                 className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-600 transition hover:border-blue-500 hover:text-blue-700"
               >
                 <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
@@ -275,6 +273,9 @@ export default function AdminUsers() {
                         <p className="text-[11.5px] text-slate-400">
                           {user.id} · {user.lastActive}
                         </p>
+                        <p className="text-[11.5px] font-semibold text-blue-600">
+                          ID: {user.employeeId}
+                        </p>
                       </div>
                     </div>
                   </td>
@@ -307,7 +308,8 @@ export default function AdminUsers() {
                   <td className="whitespace-nowrap px-5 py-4 text-right">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setFormError('')
                         setDraft({
                           id: user.id,
                           name: user.name,
@@ -315,8 +317,9 @@ export default function AdminUsers() {
                           role: user.role,
                           department: user.department,
                           status: user.status,
+                          employeeId: user.employeeId,
                         })
-                      }
+                      }}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-600 transition hover:border-blue-500 hover:text-blue-700"
                     >
                       <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
@@ -364,6 +367,25 @@ export default function AdminUsers() {
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 required
               />
+            </div>
+
+            <div>
+              <label className="field-label" htmlFor="employeeId">
+                ID Number (for reports)
+              </label>
+              <input
+                id="employeeId"
+                className="field-input disabled:bg-slate-50 disabled:text-slate-500"
+                placeholder="e.g. EMP-2026-001 — leave blank to auto-generate"
+                value={draft.employeeId}
+                onChange={(e) => setDraft({ ...draft, employeeId: e.target.value })}
+                disabled={Boolean(draft.id)}
+              />
+              <p className="mt-1.5 text-[11.5px] text-slate-500">
+                {draft.id
+                  ? 'This ID is typed on the damage report form and cannot be changed here.'
+                  : 'The instructor or student types this ID on the damage report form. Leave it blank and one is created for you.'}
+              </p>
             </div>
 
             <div>
@@ -429,6 +451,10 @@ export default function AdminUsers() {
                 required
               />
             </div>
+
+            {formError && (
+              <p className="text-[13px] font-medium text-red-600">{formError}</p>
+            )}
 
             <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
               <button

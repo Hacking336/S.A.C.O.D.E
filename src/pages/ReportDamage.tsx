@@ -11,6 +11,7 @@ import {
   findReporter,
   roomOptions,
 } from '../data/mock'
+import { findDirectoryReporter } from '../data/directoryStore'
 
 type PriorityChoice = 'Critical' | 'High' | 'Medium' | 'Low'
 
@@ -58,8 +59,10 @@ export default function ReportDamage() {
   const [photo, setPhoto] = useState<string | null>(null)
   const [sentId, setSentId] = useState<string | null>(null)
 
-  // The typed ID must match the demo roster. An unknown ID shows a warning.
-  const matchedReporter = findReporter(form.reporterId)
+  // The typed ID must match the school roster (seeded people or accounts the
+  // admin created). An unknown ID shows a warning.
+  const matchedReporter =
+    findReporter(form.reporterId) ?? findDirectoryReporter(form.reporterId)
   const idUnknown = form.reporterId.trim().length > 0 && !matchedReporter
 
   const useDemoId = () => {

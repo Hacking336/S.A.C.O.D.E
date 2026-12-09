@@ -110,6 +110,8 @@ export interface DirectoryUser {
   department: string
   status: UserStatus
   lastActive: string
+  /** ID number the person types on the damage report form. */
+  employeeId: string
 }
 
 export const directoryUsers: DirectoryUser[] = [
@@ -122,6 +124,7 @@ export const directoryUsers: DirectoryUser[] = [
     department: 'Administration',
     status: 'Active',
     lastActive: 'Just now',
+    employeeId: 'ADM-2021-001',
   },
   {
     id: 'USR-002',
@@ -132,6 +135,7 @@ export const directoryUsers: DirectoryUser[] = [
     department: 'Maintenance',
     status: 'Active',
     lastActive: 'Just now',
+    employeeId: 'STF-2022-001',
   },
 ]
 
